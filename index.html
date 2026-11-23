@@ -364,7 +364,7 @@ svg text{fill:var(--mut);font-size:15px}
 .lt-pulse{animation:ltpulse 1.1s ease 1}
 @keyframes ltpulse{0%{box-shadow:0 0 0 0 #7b5cf0aa}70%{box-shadow:0 0 0 12px #7b5cf000}100%{box-shadow:0 0 0 0 #7b5cf000}}
 
-#lt-welcome{position:fixed;z-index:35;left:12px;right:12px;bottom:calc(var(--tabh) + 12px);max-width:536px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 12px 40px #0005;animation:ltin .25s ease both}
+#lt-welcome{position:fixed;z-index:35;left:12px;right:12px;bottom:calc(var(--tabh) + 12px);max-width:536px;margin:0 auto;background:var(--card);border:2px solid #23905a;border-radius:20px;padding:16px;box-shadow:0 12px 40px #0005;animation:ltin .25s ease both}
 #lt-welcome h3{margin:0 0 4px;font-size:19px}
 #lt-welcome p{margin:0 0 12px;color:var(--mut);font-size:15px;line-height:1.4}
 #lt-welcome .row{gap:10px}
@@ -1675,6 +1675,7 @@ document.addEventListener('pointerup',dragEnd);document.addEventListener('pointe
 // ================= program builder =================
 // A program is an ordered stack of blocks. A block is a weekly pattern (Mon to Sun, each day a template or Rest) repeated for N weeks.
 const PBT={Hypertrophy:{c:'#7b5cf0',t:'#fff',w:4},Strength:{c:'#4526c8',t:'#fff',w:4},Peak:{c:'#a23fd0',t:'#fff',w:3},Endurance:{c:'#5b6fe0',t:'#fff',w:4},Deload:{c:'#cbbeff',t:'#2f1d78',w:1},Custom:{c:'#8d7bb8',t:'#fff',w:4}};
+const PLBL={Deload:'Reload'},pLbl=s=>PLBL[s]||s;
 const PU=28,PDAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],PFULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 let pSel='',pdrag=null;
 const progs=()=>S.programs||(S.programs=[]);
@@ -1698,15 +1699,15 @@ function pCalCells(order){
 function pMapHTML(p){
  const st=pStarts(p.blocks);
  const tl=p.blocks.map((b,i)=>{const t=pTint(b),w=b.weeks*PU;
-  return `<div class="pblk${b.id===pSel?' sel':''}" data-pa="sel" data-id="${b.id}" style="width:${w}px;background:${t.c};color:${t.t}"><button class="pgrip" data-bdrag="${i}" aria-label="Drag To Reorder">${IC.grip}</button>${w>=56?`<div class="pbn">${esc(b.name)}</div><div class="pbw">${pWkLabel(st[b.id],b.weeks)}</div>`:''}</div>`}).join('');
+  return `<div class="pblk${b.id===pSel?' sel':''}" data-pa="sel" data-id="${b.id}" style="width:${w}px;background:${t.c};color:${t.t}"><button class="pgrip" data-bdrag="${i}" aria-label="Drag To Reorder">${IC.grip}</button>${w>=56?`<div class="pbn">${esc(pLbl(b.name))}</div><div class="pbw">${pWkLabel(st[b.id],b.weeks)}</div>`:''}</div>`}).join('');
  return `<div class="pmap"><div class="pdays">${PDAYS.map(d=>`<div>${d[0]}</div>`).join('')}</div><div class="pscroll"><div class="ptl">${tl}</div><div class="pcal">${pCalCells(p.blocks)}</div></div></div>`;
 }
 function pEditHTML(p,b){
  const i=p.blocks.indexOf(b),s=pStarts(p.blocks)[b.id],t=pTint(b),n=bWorkouts(b);
  return `<div class="pedit">
  <div class="pdl">Block ${i+1} of ${p.blocks.length} · ${pWkLabel(s,b.weeks)}</div>
- <input class="wtitle" data-pi="bname" value="${esc(b.name)}" maxlength="40" aria-label="Block Name" style="margin-top:2px;width:100%">
- <div class="row" style="margin:8px 0 4px"><select data-pi="btype" class="grow" aria-label="Block Type">${Object.keys(PBT).map(k=>`<option ${b.type===k?'selected':''}>${k}</option>`).join('')}</select>
+ <input class="wtitle" data-pi="bname" value="${esc(pLbl(b.name))}" maxlength="40" aria-label="Block Name" style="margin-top:2px;width:100%">
+ <div class="row" style="margin:8px 0 4px"><select data-pi="btype" class="grow" aria-label="Block Type">${Object.keys(PBT).map(k=>`<option value="${k}" ${b.type===k?'selected':''}>${pLbl(k)}</option>`).join('')}</select>
  <div class="pstep"><button data-pa="wk-" aria-label="Fewer Weeks">−</button><span>${b.weeks} ${b.weeks===1?'Week':'Weeks'}</span><button data-pa="wk+" aria-label="More Weeks">+</button></div></div>
  <div class="h3" style="margin:16px 0 8px">Weekly Pattern</div>
  <div class="pweek">${b.days.map((c,d)=>{const nm=dayName(c);return `<button class="pday${c?' on':''}" data-pa="day" data-d="${d}" style="${c?`background:${t.c};color:${t.t}`:''}"><span class="pdn">${PDAYS[d]}</span><span class="pwn">${nm?esc(nm):(b.act&&b.act.includes(d)?'Active Rest':'Rest')}</span></button>`}).join('')}</div>
@@ -1727,7 +1728,7 @@ function vProgram(){
 // ---- actions
 function pAddModal(){
  modal(`<h3>Add Block</h3>
- <div class="mut sm" style="margin-bottom:4px">Type</div><select id="pm-type" data-pi="mtype">${Object.keys(PBT).map(k=>`<option>${k}</option>`).join('')}</select>
+ <div class="mut sm" style="margin-bottom:4px">Type</div><select id="pm-type" data-pi="mtype">${Object.keys(PBT).map(k=>`<option value="${k}">${pLbl(k)}</option>`).join('')}</select>
  <div class="mut sm" style="margin:12px 0 4px">Name</div><input id="pm-name" placeholder="Hypertrophy" maxlength="40">
  <div class="mut sm" style="margin:12px 0 4px">Weeks</div><input id="pm-wk" type="number" inputmode="numeric" min="1" max="52" value="${PBT.Hypertrophy.w}">
  <div class="row" style="margin-top:16px"><button class="grow" data-a="close">Cancel</button><button class="pri grow" data-pa="add-yes">Add Block</button></div>`);
@@ -1768,7 +1769,7 @@ document.addEventListener('click',e=>{
    const type=$('#pm-type').value,wk=Math.max(1,Math.min(52,parseInt($('#pm-wk').value,10)||PBT[type].w)),nm=titleCase($('#pm-name').value.trim()||type);
    const nb=newBlock(type,wk,nm);p.blocks.push(nb);pSel=nb.id;save();closeModal();pRender(true);break}
   case 'dup':{const i=p.blocks.indexOf(b),c={...b,id:uid(),name:titleCase((b.name+' Copy').slice(0,40)),days:b.days.map(x=>x?{...x}:null)};p.blocks.splice(i+1,0,c);pSel=c.id;save();pRender();toast('Block Duplicated');break}
-  case 'del':modal(`<h3>Delete Block?</h3><p class="mut">“${esc(b.name)}” will be removed from this program. Your templates are not affected.</p><button class="lr big full" data-pa="del-yes">Delete Block</button><button class="big full" style="margin-top:10px" data-a="close">Cancel</button>`);break;
+  case 'del':modal(`<h3>Delete Block?</h3><p class="mut">“${esc(pLbl(b.name))}” will be removed from this program. Your templates are not affected.</p><button class="lr big full" data-pa="del-yes">Delete Block</button><button class="big full" style="margin-top:10px" data-a="close">Cancel</button>`);break;
   case 'del-yes':{const i=p.blocks.indexOf(b);p.blocks.splice(i,1);pSel=(p.blocks[Math.min(i,p.blocks.length-1)]||{}).id||'';save();closeModal();pRender();toast('Block Deleted');break}
   case 'np':pNewModal();break;
   case 'np-yes':{const np={id:uid(),name:titleCase($('#pm-name').value.trim()||'My Program'),blocks:[]};progs().push(np);S.progId=np.id;pSel='';save();closeModal();pRender();break}
@@ -1782,8 +1783,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
  const t=e.target.closest('[data-pi]');if(!t)return;
  const k=t.dataset.pi,p=curProg(),b=curBlk(p);
- if(k==='mtype'){const w=$('#pm-wk');if(w)w.value=PBT[t.value].w;const n=$('#pm-name');if(n)n.placeholder=t.value}
- if(k==='bname'&&b){b.name=titleCase(t.value.trim()||b.type);save();pRender()}
+ if(k==='mtype'){const w=$('#pm-wk');if(w)w.value=PBT[t.value].w;const n=$('#pm-name');if(n)n.placeholder=pLbl(t.value)}
+ if(k==='bname'&&b){b.name=titleCase(t.value.trim()||b.type);if(b.type==='Deload'&&b.name==='Reload')b.name='Deload';save();pRender()}
  if(k==='btype'&&b){if(b.name===b.type)b.name=t.value;b.type=t.value;save();pRender()}
 });
 // ---- drag blocks sideways to reorder; the calendar strip and week labels update live
@@ -1854,7 +1855,7 @@ function tplCard(r){
  const p=tplParts(r.name),ms=tplVis(r),sets=r.items.reduce((n,i)=>n+(i.sets||0),0),bt=r.block&&PBT[r.block];
  const top=ms.slice(0,3),rest=Math.max(0,100-top.reduce((n,x)=>n+x.p,0));
  const bar=top.length?`<div class="tbar" role="img" aria-label="Muscle split">${top.map((x,i)=>`<span class="bs${i}" style="width:${x.p}%"></span>`).join('')}${rest?`<span class="bs3" style="width:${rest}%"></span>`:''}</div><div class="tleg">${top.slice(0,2).map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}</div>`:`<div class="tl">${tplSummary(r)}</div>`;
- return `<div class="tcard" data-a="tpl" data-id="${r.id}"><div class="tblk">${bt?`<i style="background:${bt.c}"></i>${esc(r.block)}`:''}</div>${p.sub?`<div class="tsub">${esc(p.sub)}</div>`:''}<div class="tn">${esc(p.main)}</div>${bar}<div class="tstat">${r.items.length} Ex · ${sets} ${sets===1?'Set':'Sets'} · ${tplLast(r)}</div></div>`;
+ return `<div class="tcard" data-a="tpl" data-id="${r.id}"><div class="tblk">${bt?`<i style="background:${bt.c}"></i>${esc(pLbl(r.block))}`:''}</div>${p.sub?`<div class="tsub">${esc(p.sub)}</div>`:''}<div class="tn">${esc(p.main)}</div>${bar}<div class="tstat">${r.items.length} Ex · ${sets} ${sets===1?'Set':'Sets'} · ${tplLast(r)}</div></div>`;
 }
 function tplMatch(r){
  const f=tplF,ms=tplMuscles(r).map(x=>x.m);
@@ -1864,7 +1865,7 @@ function tplMatch(r){
  const q=f.q.trim().toLowerCase();
  if(q){
   const grp=ms.map(m=>(BODY.find(g=>g[1].includes(m))||[''])[0]);
-  const hay=[r.name,r.block||'',...(r.tags||[]),...ms,...grp,...r.items.map(i=>ex(i.ex).name)].join(' ').toLowerCase();
+  const hay=[r.name,r.block||'',pLbl(r.block||''),...(r.tags||[]),...ms,...grp,...r.items.map(i=>ex(i.ex).name)].join(' ').toLowerCase();
   if(!q.split(/\s+/).every(w=>hay.includes(w)))return false;
  }
  return true;
@@ -1880,7 +1881,7 @@ function tplFilterHTML(){
  return `<div class="search" style="margin-top:12px">${IC.search}<input data-tf="q" placeholder="Search Templates Or Muscles" value="${esc(tplF.q)}" autocapitalize="off" aria-label="Search Templates"></div>
  <div class="tfil" style="grid-template-columns:repeat(${tg.length?3:2},minmax(0,1fr))">
  <select data-tf="muscle" class="${tplF.muscle?'on':''}" aria-label="Muscle">${bodyOptions(tplF.muscle,'Muscle')}</select>
- <select data-tf="block" class="${tplF.block?'on':''}" aria-label="Block Type"><option value="">Block</option>${Object.keys(PBT).map(k=>`<option ${tplF.block===k?'selected':''}>${k}</option>`).join('')}</select>
+ <select data-tf="block" class="${tplF.block?'on':''}" aria-label="Block Type"><option value="">Block</option>${Object.keys(PBT).map(k=>`<option value="${k}" ${tplF.block===k?'selected':''}>${pLbl(k)}</option>`).join('')}</select>
  ${tg.length?`<select data-tf="tag" class="${tplF.tag?'on':''}" aria-label="Tag"><option value="">Tag</option>${tg.map(k=>`<option ${tplF.tag===k?'selected':''}>${esc(k)}</option>`).join('')}</select>`:''}</div>
  <div id="tplres">${tplResHTML()}</div>`;
 }
@@ -1894,7 +1895,7 @@ document.addEventListener('change',e=>{const t=e.target.closest('[data-tf]');if(
 function tplTitleHTML(r){const p=tplParts(r.name);return `${p.sub?`<div class="pdl">${esc(p.sub)}</div>`:''}<h3 style="margin-top:0">${esc(p.main)}</h3>`}
 function tplMetaHTML(r){
  const bt=r.block&&PBT[r.block];
- const chips=[...(bt?[`<span class="tchip" style="background:${bt.c};color:${bt.t}">${esc(r.block)}</span>`]:[]),...(r.tags||[]).map(t=>`<span class="tchip gray">${esc(t)}</span>`)];
+ const chips=[...(bt?[`<span class="tchip" style="background:${bt.c};color:${bt.t}">${esc(pLbl(r.block))}</span>`]:[]),...(r.tags||[]).map(t=>`<span class="tchip gray">${esc(t)}</span>`)];
  return chips.length?`<div class="tchips">${chips.join('')}</div>`:'';
 }
 function tagModal(){
@@ -1902,7 +1903,7 @@ function tagModal(){
  const ms=tplMuscles(r),p=tplParts(r.name);
  modal(`<div class="pdl">Edit Tags</div><h3 style="margin-top:0">${esc(p.main)}${p.sub?` <span class="mut" style="font-weight:600;font-size:15px">· ${esc(p.sub)}</span>`:''}</h3>
  <div class="h3" style="margin-top:14px">Block Type</div>
- <div class="tchips">${Object.keys(PBT).map(k=>{const on=tagEd.block===k;return `<button class="tpick ${on?'on':''}" data-ta="blk" data-v="${k}"><i style="background:${PBT[k].c}"></i>${k}</button>`}).join('')}</div>
+ <div class="tchips">${Object.keys(PBT).map(k=>{const on=tagEd.block===k;return `<button class="tpick ${on?'on':''}" data-ta="blk" data-v="${k}"><i style="background:${PBT[k].c}"></i>${pLbl(k)}</button>`}).join('')}</div>
  <div class="sm mut" style="margin-top:6px">Colors the card, and sorts matching templates first in the Program tab.</div>
  <div class="row sp" style="margin-top:16px"><div class="h3" style="margin:0">Muscles</div><span class="pdl" style="font-size:12px">Auto From ${r.items.length} Exercises</span></div>
  <div class="tchips" style="margin-top:8px">${ms.length?ms.map(x=>`<button class="tpick ${tagEd.hide.includes(x.m)?'':'on'}" data-ta="mus" data-v="${esc(x.m)}">${esc(x.m)}</button>`).join(''):'<span class="mut sm">Add muscle groups to your exercises to see them here.</span>'}</div>
@@ -2002,8 +2003,9 @@ const GLIST={
  fav:{l:'Favourite Lifts',ph:'Add One (e.g. Romanian Deadlift)',one:'Favourite',many:'Favourites'},
  avoid:{l:'Exercises To Avoid',ph:'Add One (e.g. Upright Row)',one:'Avoid',many:'Avoid'}
 };
+const GCTX=[['off','Off'],['order','Block Order Only'],['prev','Order And Last Block']];
 const GLIBS=[['off','Standard Names (Smallest)'],['fav','My Favorites (Compact)'],['full','Full Library As A File']];
-const GDEF={styles:{},freq:'',infl:{},inflOther:'',techs:[],equip:[],brands:[],xtra:{techs:[],equip:[],brands:[],focus:[]},uni:'No Preference',len:'60',rest:'',exp:'Intermediate',focus:[],inj:[],fav:[],avoid:[],other:'',notes:'',libMode:'off'};
+const GDEF={styles:{},freq:'',infl:{},inflOther:'',techs:[],equip:[],brands:[],xtra:{techs:[],equip:[],brands:[],focus:[]},uni:'No Preference',len:'60',rest:'',exp:'Intermediate',focus:[],inj:[],fav:[],avoid:[],other:'',notes:'',libMode:'off',ctxMode:'prev'};
 let genF=null,genB=null,genPrev=[];
 const gSty=()=>{const l=GSTY[genB.type]||GSTY.Custom;return l.find(s=>s.n===genF.styles[genB.type])||l[0]};
 function genOpen(){
@@ -2044,10 +2046,11 @@ function gBody(id){
  if(id==='equip')return `${gMultiHTML('equip')}<div id="g-brw"><div class="sm mut" style="margin:14px 0 0;font-weight:700">Machine Brands</div>${gMultiHTML('brands')}</div>
   <div class="sm mut" style="margin:14px 0 4px;font-weight:700">Unilateral Or Bilateral</div>${gSel('uni',['No Preference','Mostly Bilateral','Mostly Unilateral','Mix Of Both'],f.uni)}`;
  if(id==='focus')return gMultiHTML('focus');
- if(id==='sess')return `<div class="tfil" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+ if(id==='sess')return `<div class="tfil" style="grid-template-columns:repeat(2,minmax(0,1fr))">
   ${gSel('len',[['30','30 Min'],['45','45 Min'],['60','60 Min'],['75','75 Min'],['90','90 Min']],f.len)}
-  ${gSel('rest',[['','Style Rest'],['short','Short Rest'],['moderate','Mid Rest'],['long','Long Rest']],f.rest)}
-  ${gSel('exp',['Beginner','Intermediate','Advanced'],f.exp)}</div>`;
+  ${gSel('rest',[['','Rest Style'],['short','Short Rest'],['moderate','Mid Rest'],['long','Long Rest']],f.rest)}</div>
+  <div style="margin-top:8px">${gSel('exp',['Beginner','Intermediate','Advanced'],f.exp)}</div>`;
+ if(id==='ctx')return `${gSel('ctxMode',GCTX,f.ctxMode)}<div class="gdesc" id="g-ctxd"></div>`;
  if(id==='lib')return `${gSel('libMode',GLIBS,f.libMode)}<div class="gdesc" id="g-libd"></div>
   <div class="row" id="g-libf" style="margin-top:8px;gap:8px"><button class="lb grow" data-g="libshare">Share File</button><button class="lb grow" data-g="libsave">Save To Files</button></div>`;
  if(id==='notes')return `${Object.keys(GLIST).map(gListHTML).join('')}
@@ -2057,7 +2060,7 @@ function gBody(id){
 }
 function genModal(){
  const b=genB;
- modal(`<div class="pdl">Generate Workouts</div><h3 style="margin-top:0">${esc(b.name)} <span class="mut" style="font-weight:600;font-size:15px">· ${b.name===b.type?'':esc(b.type)+' · '}${b.weeks} ${b.weeks===1?'Week':'Weeks'}</span></h3>
+ modal(`<div class="pdl">Generate Workouts</div><h3 style="margin-top:0">${esc(pLbl(b.name))} <span class="mut" style="font-weight:600;font-size:15px">· ${b.name===b.type?'':esc(pLbl(b.type))+' · '}${b.weeks} ${b.weeks===1?'Week':'Weeks'}</span></h3>
  <p class="sm mut" style="margin:0 0 4px">Pick your preferences, send the prompt to an AI, then paste its reply back to create the workouts.</p>
  <div class="h3" style="margin-top:16px">Week Layout</div>
  <div class="gdays">${PDAYS.map((d,i)=>`<button class="gday" data-g="day" data-i="${i}"><span class="pdn">${d}</span><span class="gst"></span></button>`).join('')}</div>
@@ -2068,6 +2071,7 @@ function genModal(){
  ${gAcc('equip','Equipment',gBody('equip'))}
  ${gAcc('focus','Focus Muscles',gBody('focus'))}
  ${gAcc('sess','Session',gBody('sess'))}
+ ${gAcc('ctx','Program History',gBody('ctx'))}
  ${gAcc('lib','Exercise Names',gBody('lib'))}
  ${gAcc('notes','Limits, Favourites And Notes',gBody('notes'))}
  </div>
@@ -2114,6 +2118,26 @@ async function genShareFile(save){
  }catch(e){if(e&&e.name==='AbortError')return;toast(genCopy(txt)?'Library Copied Instead':'Could Not Share The File')}
 }
 
+function genCtx(){
+ const p=curProg();if(!p||genF.ctxMode==='off')return [];
+ const bl=p.blocks,i=bl.indexOf(genB);if(i<0||bl.length<2)return [];
+ const st=pStarts(bl),tot=bl.reduce((n,x)=>n+x.weeks,0),nm=x=>x.name===x.type?x.type:`${x.name} (${x.type})`;
+ const L=['PROGRAM CONTEXT'];
+ L.push(`- This is block ${i+1} of ${bl.length} in my ${tot}-week program. Blocks in order: ${bl.map((x,j)=>`${j+1}. ${nm(x)}, ${pWkLabel(st[x.id],x.weeks)}${j===i?' (THIS BLOCK)':''}`).join('; ')}.`);
+ if(i>0&&genF.ctxMode==='prev'){
+  const wsOf=x=>[...new Set(x.days.filter(Boolean).map(d=>d.r))].map(id=>S.routines.find(r=>r.id===id)).filter(Boolean);
+  let k=i-1;while(k>0&&!wsOf(bl[k]).length)k--;
+  const pv=bl[k],ws=wsOf(pv);
+  if(ws.length){
+   let txt=ws.map(r=>`${r.name}: ${r.items.slice(0,8).map(it=>ex(it.ex).name+(it.sets?' '+it.sets+(it.reps?'x'+it.reps:' sets'):'')).join(', ')}`).join(' | ');
+   if(txt.length>1600)txt=txt.slice(0,1600)+'…';
+   L.push(`- The most recent block with saved workouts was ${nm(pv)} (${pv.weeks} ${pv.weeks===1?'week':'weeks'}). Its workouts: ${txt}.`);
+   L.push('- Build on that block: progress the loading and demands, and rotate in variations instead of repeating the same exercises where a variation would do. This history is context, not a requirement.');
+  }else L.push(`- The block just before this one was ${nm(bl[i-1])}, with no workouts saved.`);
+ }
+ if(i<bl.length-1)L.push(`- The next block is ${nm(bl[i+1])}, so set this block up to lead into it.`);
+ L.push('');return L;
+}
 function genPrompt(){
  const b=genB,f=genF,s=gSty(),T=[],A=[],R=[];
  f.days.forEach((d,i)=>(d==='T'?T:d==='A'?A:R).push(PFULL[i]));
@@ -2122,6 +2146,7 @@ function genPrompt(){
  const hyp=b.type==='Hypertrophy'?({Beginner:'6–10',Intermediate:'10–16',Advanced:'12–20'})[f.exp]:'';
  const L=[];
  L.push(`You are an evidence-based strength and conditioning coach. Design a ${b.weeks}-week ${b.type.toLowerCase()} training block for me. Treat my choices below as requirements.`,'');
+ genCtx().forEach(x=>L.push(x));
  L.push('TRAINING WEEK');
  L.push(`- Training days (${T.length} per week): ${T.join(', ')||'none'}. Write exactly ${T.length} different workouts, one per training day, in that order. The same weekly pattern repeats for ${b.weeks} ${b.weeks===1?'week':'weeks'}.`);
  if(A.length)L.push(`- Active rest days: ${A.join(', ')}. Light activity only, such as walking, mobility or easy cardio. No extra lifting.`);
@@ -2156,7 +2181,7 @@ function genPrompt(){
  if(b.weeks>=6)L.push('- This block is long, so say when a deload should happen.');
  L.push('');
  L.push('OUTPUT FORMAT (important)');
- L.push('Reply with ONLY the workouts, in plain text with no markdown, bullets, numbering, bold or tables. One workout per block, separated by a blank line. The first line of each block is the workout name, optionally followed by " - " and its focus. Then one exercise per line in exactly this shape:','Exercise Name (Equipment) - SETSxREPS Note: short note','Examples:','LEGS A - QUAD EMPHASIS','Squat (Smith Machine) - 4x8-10 Note: RIR 2','Bulgarian Split Squat (Dumbbell) - 3x10-12 Note: each leg, RIR 2','Farmer Carry (Dumbbell) - 3x30-45 sec Time','Equipment in brackets must be one of: Barbell, Dumbbell, Cable, Machine, Smith Machine, EZ Bar. Leave the brackets off for bodyweight exercises. If you need to explain anything, put it after all the workouts, below a line containing only ---.');
+ L.push('Reply with ONLY the workouts, in plain text with no markdown, bullets, numbering, bold or tables. One workout per block, separated by a blank line. The first line of each block is the workout name. Start it with the kind of workout in capitals (for example PUSH, PULL, LEGS, UPPER, LOWER, FULL BODY, CHEST AND BACK, ARMS), add a letter or number when there is more than one of that kind (PUSH A), then optionally " - " and its focus. Then one exercise per line in exactly this shape:','Exercise Name (Equipment) - SETSxREPS Note: short note','Examples:','LEGS A - QUAD EMPHASIS','Squat (Smith Machine) - 4x8-10 Note: RIR 2','Bulgarian Split Squat (Dumbbell) - 3x10-12 Note: each leg, RIR 2','Farmer Carry (Dumbbell) - 3x30-45 sec Time','Equipment in brackets must be one of: Barbell, Dumbbell, Cable, Machine, Smith Machine, EZ Bar. Leave the brackets off for bodyweight exercises. If you need to explain anything, put it after all the workouts, below a line containing only ---.');
  return L.join('\n');
 }
 function genUrl(k,p){
@@ -2171,6 +2196,7 @@ const gSumTxt=id=>{
  if(id==='equip')return lst(f.equip,'Any');
  if(id==='focus')return lst(f.focus,'Balanced');
  if(id==='sess')return `${f.len} Min · ${f.exp}`;
+ if(id==='ctx')return {off:'Off',order:'Block Order',prev:'Order + Last Block'}[f.ctxMode]||'Order + Last Block';
  if(id==='lib')return {off:'Standard Names',fav:'My Favorites',full:'Library File'}[f.libMode];
  if(id==='notes'){const n=f.inj.length+f.fav.length+f.avoid.length+(f.notes.trim()?1:0);return n?`${n} ${n===1?'Item':'Items'}`:'None'}
  return '';
@@ -2187,7 +2213,10 @@ function genRefresh(){
  if(io)io.style.display=iv==='__other'?'block':'none';
  if(ie&&inf){const x=inf.find(i=>i.n===iv);ie.textContent=x?(x.d?x.d+' ':'')+'Used as loose inspiration only, not a copy of any program.':(iv==='__other'?'Used as loose inspiration only, not a copy of any program.':'')}
  const bw=$('#g-brw');if(bw)bw.style.display=(!f.equip.length||f.equip.some(e=>/Machine/.test(e)))?'':'none';
- ['style','techs','equip','focus','sess','lib','notes'].forEach(id=>{const e=$('#gv-'+id);if(e)e.textContent=gSumTxt(id)});
+ ['style','techs','equip','focus','sess','ctx','lib','notes'].forEach(id=>{const e=$('#gv-'+id);if(e)e.textContent=gSumTxt(id)});
+const cd=$('#g-ctxd');
+ if(cd){const p=curProg(),i=p?p.blocks.indexOf(genB):-1,n=p?p.blocks.length:0;
+  cd.textContent=n<2?'This program has only one block, so there is no history to share yet.':f.ctxMode==='off'?'The AI is not told where this block sits in your program.':f.ctxMode==='order'?`Tells the AI this is block ${i+1} of ${n}, and what comes before and after it.`:`Tells the AI where this block sits and lists the workouts from the block before it, so it can progress from them instead of starting from scratch.`}
  const ld=$('#g-libd'),lf=$('#g-libf');
  if(ld){
   const nf=genLibFav().length,na=genLibAll().length,kb=Math.max(1,Math.round(genLibFile().length/1024));
@@ -2271,7 +2300,7 @@ document.addEventListener('click',e=>{
   try{st=importText(txt)}catch(_){toast('Could Not Read That Reply');return}
   if(!st.routines){toast('No Exercises Found – Check The Format');return}
   const nu=S.routines.filter(r=>!before.has(r.id)),b=genB;
-  nu.forEach(r=>{r.block=b.type;r.tags=[...new Set([...(r.tags||[]),'Generated'])]});
+  nu.forEach(r=>{r.block=b.type;const main=tplParts(r.name).main,kind=main.replace(/\s+[A-Za-z0-9]$/,'').trim();r.tags=[...new Set([...(r.tags||[]),'Generated',...(kind&&kind.length<=24?[kind]:[])])]});
   const tr=genF.days.map((d,i)=>d==='T'?i:-1).filter(i=>i>=0);
   b.days=Array(7).fill(null);b.act=genF.days.map((d,i)=>d==='A'?i:-1).filter(i=>i>=0);
   tr.forEach((d,i)=>{const r=nu[i%nu.length];b.days[d]={r:r.id,n:r.name}});
