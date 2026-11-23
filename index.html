@@ -1675,7 +1675,7 @@ document.addEventListener('pointerup',dragEnd);document.addEventListener('pointe
 // ================= program builder =================
 // A program is an ordered stack of blocks. A block is a weekly pattern (Mon to Sun, each day a template or Rest) repeated for N weeks.
 const PBT={Hypertrophy:{c:'#7b5cf0',t:'#fff',w:4},Strength:{c:'#4526c8',t:'#fff',w:4},Peak:{c:'#a23fd0',t:'#fff',w:3},Endurance:{c:'#5b6fe0',t:'#fff',w:4},Deload:{c:'#cbbeff',t:'#2f1d78',w:1},Custom:{c:'#8d7bb8',t:'#fff',w:4}};
-const PLBL={Deload:'Reload'},pLbl=s=>PLBL[s]||s;
+const PLBL={},pLbl=s=>PLBL[s]||s;
 const PU=28,PDAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],PFULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 let pSel='',pdrag=null;
 const progs=()=>S.programs||(S.programs=[]);
