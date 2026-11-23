@@ -74,7 +74,7 @@ h2{font-size:23px;font-weight:800;margin:0;letter-spacing:-.3px}
 button{font:inherit;font-size:14px;color:var(--tx);background:var(--card2);border:0;border-radius:12px;padding:11px 16px;cursor:pointer;white-space:nowrap}
 button:active{opacity:.7}button:disabled{opacity:.4}
 .pri{background:var(--ac);color:#fff;font-weight:700}
-.lb{background:var(--acbg);color:var(--ac);font-weight:700}
+.lb{background:var(--acbg);color:var(--ac);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ac)}
 .lr{background:var(--badbg);color:var(--bad);font-weight:700}
 .ok{background:var(--ok);color:#fff;font-weight:700}
 .bad{color:var(--bad)}
@@ -292,6 +292,82 @@ svg text{fill:var(--mut);font-size:15px}
 .gmeta{margin-top:6px;font-size:12px;font-weight:700;color:var(--ac)}
 .gsend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
 .gsend a{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+/* ===== Generate Workouts: dropdown sections + live prompt (added) ===== */
+.gaccs{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.gacc{background:var(--card2);border-radius:14px}
+.gacc summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;min-height:52px}
+.gacc summary::-webkit-details-marker{display:none}
+.gacc .gl{font-weight:800;font-size:15px;flex:none}
+.gacc .gv{flex:1;min-width:0;text-align:right;color:var(--ac);font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gchev{flex:none;color:var(--mut);transition:transform .15s}
+.gacc[open]>summary .gchev{transform:rotate(180deg)}
+.gacc .gbody{padding:0 14px 14px}
+.gacc select,.gacc input:not([type=checkbox]),.gacc textarea.pastebox{background:var(--bg)}
+.gacc textarea.pastebox{background:var(--acbg)}
+.gck-list{display:flex;flex-direction:column;gap:6px}
+.gckw{display:flex;gap:6px;align-items:center}
+.gck{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 12px;background:var(--bg);border-radius:12px;font-weight:600;font-size:15px;white-space:normal}
+.gck i{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.gck.on{box-shadow:inset 0 0 0 1.5px var(--ac)}
+.gck.on i{background:var(--ac);border-color:var(--ac)}
+.gck.on i::after{content:'';width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.gx{width:40px;height:40px;padding:0;background:none;color:var(--mut);font-size:15px;flex:none}
+.gadd{display:flex;gap:8px;margin-top:8px}
+.gadd input{flex:1}
+.gli{display:flex;align-items:center;gap:6px;padding:2px 2px 2px 12px;background:var(--bg);border-radius:12px;margin-bottom:6px;font-weight:600}
+.gli span{flex:1;min-width:0;overflow-wrap:anywhere}
+.glive{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));margin:14px -16px 0;padding:10px 16px calc(36px + env(safe-area-inset-bottom)) 16px;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -8px 20px #0000000d;z-index:3}
+.glh{display:flex;align-items:center;gap:8px;width:100%;background:none;padding:0;text-align:left}
+.glt{font-weight:800;font-size:15px;color:var(--ac)}
+.glm{flex:1;text-align:right;font-size:12px;color:var(--mut);font-weight:700}
+.glc{font-size:12.5px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.glw{font-size:12.5px;font-weight:700;color:#c26a00;margin-top:4px}
+.glw:empty{display:none}
+.gpre{display:none;margin-top:8px;max-height:36vh;overflow:auto;background:var(--card2);border-radius:12px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.glive.open .gpre{display:block}
+.glive.open .glc{display:none}
+.glive.open .gchev{transform:rotate(180deg)}
+.gpre .gh{font-weight:800;color:var(--ac);margin-top:6px}
+.gpre .gc{border-radius:4px;animation:gflash 2.6s ease both}
+@keyframes gflash{0%,25%{background:var(--ac);color:#fff}100%{background:var(--acbg)}}
+
+</style>
+<style id="lt-css">
+/* ===== Guided Tour + Info Tips (added) ===== */
+.lt-i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;border-radius:50%;background:none;color:var(--ac);flex:none;vertical-align:middle}
+.lt-i svg{width:18px;height:18px;display:block}
+.lt-i:active{opacity:.6}
+.search.lt-s input{padding-right:46px}
+.search .lt-i{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+.sethead .lt-i{width:24px;height:24px}
+.sethead .lt-i svg{width:16px;height:16px}
+.trow .lt-i{align-self:center;margin-left:-4px}
+.shead2 .lt-i{margin-left:-4px}
+
+#lt-pop{position:fixed;z-index:50;width:min(300px,calc(100vw - 28px));background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;box-shadow:0 10px 34px #0004;animation:ltin .16s ease both}
+#lt-pop b{display:block;color:var(--ac);font-size:15px;margin:0 0 4px}
+#lt-pop p{margin:0;font-size:14px;line-height:1.4}
+#lt-pop .lt-got{display:block;margin-top:8px;font-size:12px;color:var(--mut);font-weight:700}
+@keyframes ltin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+#lt-block{position:fixed;inset:0;z-index:40;background:transparent;touch-action:none}
+#lt-hole{position:fixed;z-index:41;pointer-events:none;border-radius:16px;box-shadow:0 0 0 100vmax rgba(26,14,70,.56),0 0 0 3px #fff,0 0 0 6px var(--ac);transition:top .28s ease,left .28s ease,width .28s ease,height .28s ease,opacity .2s}
+#lt-hole.none{opacity:0;width:0!important;height:0!important}
+#lt-card{position:fixed;z-index:42;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:20px;padding:14px 16px 14px;box-shadow:0 12px 40px #0006;animation:ltin .2s ease both}
+#lt-card .lt-n{font-size:12px;font-weight:800;color:var(--ac);letter-spacing:.3px}
+#lt-card h3{margin:2px 0 6px;font-size:20px}
+#lt-card p{margin:0;font-size:15px;line-height:1.4}
+#lt-card .lt-prog{height:4px;border-radius:2px;background:var(--acbg);margin:0 0 10px;overflow:hidden}
+#lt-card .lt-prog i{display:block;height:100%;background:var(--ac);border-radius:2px;transition:width .3s ease}
+#lt-card .lt-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:8px}
+#lt-card .lt-next{min-width:120px;padding:13px 20px;font-size:16px}
+.lt-pulse{animation:ltpulse 1.1s ease 1}
+@keyframes ltpulse{0%{box-shadow:0 0 0 0 #7b5cf0aa}70%{box-shadow:0 0 0 12px #7b5cf000}100%{box-shadow:0 0 0 0 #7b5cf000}}
+
+#lt-welcome{position:fixed;z-index:35;left:12px;right:12px;bottom:calc(var(--tabh) + 12px);max-width:536px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 12px 40px #0005;animation:ltin .25s ease both}
+#lt-welcome h3{margin:0 0 4px;font-size:19px}
+#lt-welcome p{margin:0 0 12px;color:var(--mut);font-size:15px;line-height:1.4}
+#lt-welcome .row{gap:10px}
 </style>
 </head>
 <body>
@@ -1913,82 +1989,136 @@ const GSTY={
   {n:'Other (Describe Below)',f:2,rir:'1–3',rest:'60–120 sec',d:'Describe the style you want in your own words.'}]
 };
 const GINF={
- Hypertrophy:[{n:'Dorian Yates',d:'Heavy, low-volume, high-intensity training with long rests.'},{n:'Kevin Levrone',d:'Heavy, high-volume classic-era bodybuilding.'},{n:'Jay Cutler',d:'Classic bodybuilding split with heavy compounds and high volume.'},{n:'Greg Doucette',d:''},{n:'Chris Elkins',d:''},{n:'Chris Jones',d:''}],
+ Hypertrophy:[{n:'Dorian Yates',d:'Heavy, low-volume, high-intensity training with long rests.'},{n:'Kevin Levrone',d:'Heavy, high-volume classic-era bodybuilding.'},{n:'Jay Cutler',d:'Classic bodybuilding split with heavy compounds and high volume.'},{n:'Greg Doucette',d:''}],
  Strength:[{n:'Mark Rippetoe',d:'Barbell basics for newer lifters: squat, press and deadlift, adding weight every session.'}]
 };
 const GTECH=['Supersets','Drop Sets','Rest-Pause','Myo-Reps','Cluster Sets','Lengthened Partials'];
 const GEQ=['Barbell','Dumbbell','Cable','Machine','Smith Machine','Bodyweight'];
 const GBR=['Life Fitness','Precor','Matrix','Hoist','Prime','Arsenal Strength','Hammer Strength MTS','Hammer Strength Plate Loaded'];
 const GFOC=['Chest','Back','Shoulders','Arms','Legs','Glutes','Core'];
-const GDEF={styles:{},freq:'',infl:{},techs:[],equip:[],brands:[],uni:'No Preference',len:'60',rest:'',exp:'Intermediate',focus:[],other:'',notes:'',lib:false};
-let genF=null,genB=null;
+const GMULTI={techs:{base:GTECH,none:'None'},equip:{base:GEQ,none:'Any'},brands:{base:GBR,none:'Any'},focus:{base:GFOC,none:'Balanced'}};
+const GLIST={
+ inj:{l:'Injuries Or Limits',ph:'Add One (e.g. Left Shoulder Pain)',one:'Limit',many:'Limits'},
+ fav:{l:'Favourite Lifts',ph:'Add One (e.g. Romanian Deadlift)',one:'Favourite',many:'Favourites'},
+ avoid:{l:'Exercises To Avoid',ph:'Add One (e.g. Upright Row)',one:'Avoid',many:'Avoid'}
+};
+const GLIBS=[['off','Standard Names (Smallest)'],['fav','My Favorites (Compact)'],['full','Full Library As A File']];
+const GDEF={styles:{},freq:'',infl:{},inflOther:'',techs:[],equip:[],brands:[],xtra:{techs:[],equip:[],brands:[],focus:[]},uni:'No Preference',len:'60',rest:'',exp:'Intermediate',focus:[],inj:[],fav:[],avoid:[],other:'',notes:'',libMode:'off'};
+let genF=null,genB=null,genPrev=[];
 const gSty=()=>{const l=GSTY[genB.type]||GSTY.Custom;return l.find(s=>s.n===genF.styles[genB.type])||l[0]};
 function genOpen(){
  const p=curProg(),b=curBlk(p);if(!b)return;
  genB=b;
- genF=Object.assign({},GDEF,S.settings.gen||{});
+ const sv=JSON.parse(JSON.stringify(S.settings.gen||{}));
+ genF=Object.assign({},JSON.parse(JSON.stringify(GDEF)),sv);
+ genF.xtra=Object.assign({techs:[],equip:[],brands:[],focus:[]},genF.xtra||{});
+ ['inj','fav','avoid','techs','equip','brands','focus'].forEach(k=>{if(!Array.isArray(genF[k]))genF[k]=[]});
+ if(sv.lib&&!sv.libMode)genF.libMode='fav';
+ delete genF.lib;
+ Object.keys(genF.infl||{}).forEach(t=>{const v=genF.infl[t];if(v&&v!=='__other'&&!(GINF[t]||[]).some(x=>x.n===v))genF.infl[t]=''});
  const has=b.days.some(Boolean);
  genF.days=b.days.map((c,i)=>c?'T':(b.act&&b.act.includes(i)?'A':'R'));
  if(!has)genF.days=['T','T','R','T','T','R','R'];
+ genPrev=[];
  genModal();
 }
+const gChev='<svg class="gchev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+const gSel=(k,opts,cur)=>`<select data-g="${k}">${opts.map(o=>{const v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(t)}</option>`}).join('')}</select>`;
+const gAdd=(k,ph)=>`<div class="gadd"><input data-gx="${k}" placeholder="${esc(ph)}" autocapitalize="words" enterkeyhint="done"><button class="lb" data-g="xadd" data-k="${k}">Add</button></div>`;
+const gAcc=(id,label,body)=>`<details class="gacc" id="ga-${id}"><summary><span class="gl">${label}</span><span class="gv" id="gv-${id}"></span>${gChev}</summary><div class="gbody" id="gb-${id}">${body}</div></details>`;
+function gMultiHTML(k){
+ const x=genF.xtra[k];
+ const rows=[...GMULTI[k].base,...x].map(v=>`<div class="gckw"><button class="gck ${genF[k].includes(v)?'on':''}" data-g="${k}" data-v="${esc(v)}"><i></i><span>${esc(v)}</span></button>${x.includes(v)?`<button class="gx" data-g="xrm" data-k="${k}" data-v="${esc(v)}" aria-label="Remove ${esc(v)}">✕</button>`:''}</div>`).join('');
+ return `<div class="gck-list">${rows}</div>${gAdd(k,'Add Other')}`;
+}
+function gListHTML(k){
+ const L=GLIST[k];
+ return `<div class="sm mut" style="margin:12px 0 4px;font-weight:700">${L.l}</div>${genF[k].map((t,i)=>`<div class="gli"><span>${esc(t)}</span><button class="gx" data-g="xrm" data-k="${k}" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}${gAdd(k,L.ph)}`;
+}
+function gBody(id){
+ const b=genB,f=genF,l=GSTY[b.type]||GSTY.Custom,inf=GINF[b.type];
+ if(id==='style')return `${gSel('style',l.map(s=>s.n),gSty().n)}<div class="gdesc" id="g-desc"></div>
+  ${inf?`<div class="sm mut" style="margin:12px 0 4px;font-weight:700">Influence (Optional)</div>${gSel('infl',[['','None'],...inf.map(x=>x.n),['__other','Other…']],f.infl[b.type]||'')}<input id="g-inflo" data-g="inflOther" placeholder="Type A Name" autocapitalize="words" value="${esc(f.inflOther)}" style="margin-top:6px;display:none"><div class="sm mut" id="g-inf" style="margin-top:4px"></div>`:''}
+  <div class="sm mut" style="margin:12px 0 4px;font-weight:700">Hit Each Muscle Per Week</div><div id="g-freqw"></div>`;
+ if(id==='techs')return `${gMultiHTML('techs')}<div class="sm mut" style="margin-top:8px">Drop sets, rest-pause and myo-reps are limited to one or two exercises per workout.</div>`;
+ if(id==='equip')return `${gMultiHTML('equip')}<div id="g-brw"><div class="sm mut" style="margin:14px 0 0;font-weight:700">Machine Brands</div>${gMultiHTML('brands')}</div>
+  <div class="sm mut" style="margin:14px 0 4px;font-weight:700">Unilateral Or Bilateral</div>${gSel('uni',['No Preference','Mostly Bilateral','Mostly Unilateral','Mix Of Both'],f.uni)}`;
+ if(id==='focus')return gMultiHTML('focus');
+ if(id==='sess')return `<div class="tfil" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+  ${gSel('len',[['30','30 Min'],['45','45 Min'],['60','60 Min'],['75','75 Min'],['90','90 Min']],f.len)}
+  ${gSel('rest',[['','Style Rest'],['short','Short Rest'],['moderate','Mid Rest'],['long','Long Rest']],f.rest)}
+  ${gSel('exp',['Beginner','Intermediate','Advanced'],f.exp)}</div>`;
+ if(id==='lib')return `${gSel('libMode',GLIBS,f.libMode)}<div class="gdesc" id="g-libd"></div>
+  <div class="row" id="g-libf" style="margin-top:8px;gap:8px"><button class="lb grow" data-g="libshare">Share File</button><button class="lb grow" data-g="libsave">Save To Files</button></div>`;
+ if(id==='notes')return `${Object.keys(GLIST).map(gListHTML).join('')}
+  <div class="sm mut" style="margin:14px 0 4px;font-weight:700">Anything Else</div>
+  <textarea data-g="notes" class="pastebox" style="min-height:80px" placeholder="Anything that does not fit above">${esc(f.notes)}</textarea>`;
+ return '';
+}
 function genModal(){
- const b=genB,l=GSTY[b.type]||GSTY.Custom,inf=GINF[b.type];
- const chips=(k,list)=>list.map(v=>`<button class="tpick ${genF[k].includes(v)?'on':''}" data-g="${k}" data-v="${esc(v)}">${esc(v)}</button>`).join('');
- const sel=(k,opts,cur)=>`<select data-g="${k}">${opts.map(o=>{const v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(t)}</option>`}).join('')}</select>`;
+ const b=genB;
  modal(`<div class="pdl">Generate Workouts</div><h3 style="margin-top:0">${esc(b.name)} <span class="mut" style="font-weight:600;font-size:15px">· ${b.name===b.type?'':esc(b.type)+' · '}${b.weeks} ${b.weeks===1?'Week':'Weeks'}</span></h3>
  <p class="sm mut" style="margin:0 0 4px">Pick your preferences, send the prompt to an AI, then paste its reply back to create the workouts.</p>
  <div class="h3" style="margin-top:16px">Week Layout</div>
  <div class="gdays">${PDAYS.map((d,i)=>`<button class="gday" data-g="day" data-i="${i}"><span class="pdn">${d}</span><span class="gst"></span></button>`).join('')}</div>
  <div class="sm mut" id="g-sum" style="margin-top:6px"></div>
- <div class="h3" style="margin-top:16px">Training Style</div>
- ${sel('style',l.map(s=>s.n),gSty().n)}
- <div class="gdesc" id="g-desc"></div>
- ${inf?`<div class="sm mut" style="margin:12px 0 4px;font-weight:700">Influence (Optional)</div>${sel('infl',[['','None'],...inf.map(x=>x.n)],genF.infl[b.type]||'')}<div class="sm mut" id="g-inf" style="margin-top:4px"></div>`:''}
- <div class="sm mut" style="margin:12px 0 4px;font-weight:700">Hit Each Muscle Per Week</div>
- <div id="g-freqw"></div>
- <div class="h3" style="margin-top:16px">Intensity Techniques</div>
- <div class="tchips">${chips('techs',GTECH)}</div>
- <div class="sm mut" style="margin-top:6px">Drop sets, rest-pause and myo-reps are limited to one or two exercises per workout.</div>
- <div class="h3" style="margin-top:16px">Equipment</div>
- <div class="tchips">${chips('equip',GEQ)}</div>
- <div id="g-brw"><div class="sm mut" style="margin:12px 0 0;font-weight:700">Machine Brands</div><div class="tchips">${chips('brands',GBR)}</div></div>
- <div class="sm mut" style="margin:12px 0 4px;font-weight:700">Unilateral Or Bilateral</div>
- ${sel('uni',['No Preference','Mostly Bilateral','Mostly Unilateral','Mix Of Both'],genF.uni)}
- <div class="h3" style="margin-top:16px">Focus Muscles</div>
- <div class="tchips">${chips('focus',GFOC)}</div>
- <div class="h3" style="margin-top:16px">Session And Experience</div>
- <div class="tfil" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-  ${sel('len',[['30','30 Min'],['45','45 Min'],['60','60 Min'],['75','75 Min'],['90','90 Min']],genF.len)}
-  ${sel('rest',[['','Style Rest'],['short','Short Rest'],['moderate','Mid Rest'],['long','Long Rest']],genF.rest)}
-  ${sel('exp',['Beginner','Intermediate','Advanced'],genF.exp)}
+ <div class="gaccs">
+ ${gAcc('style','Training Style',gBody('style'))}
+ ${gAcc('techs','Intensity Techniques',gBody('techs'))}
+ ${gAcc('equip','Equipment',gBody('equip'))}
+ ${gAcc('focus','Focus Muscles',gBody('focus'))}
+ ${gAcc('sess','Session',gBody('sess'))}
+ ${gAcc('lib','Exercise Names',gBody('lib'))}
+ ${gAcc('notes','Limits, Favourites And Notes',gBody('notes'))}
  </div>
- <div class="sm mut" style="margin:12px 0 4px;font-weight:700">Anything Else</div>
- <textarea data-g="notes" class="pastebox" style="min-height:90px" placeholder="Injuries, favourite lifts, things to avoid">${esc(genF.notes)}</textarea>
- <div class="row sp" style="margin-top:12px"><span>Use My Exercise Library</span><div class="row"><button data-g="lib" data-v="on" class="${genF.lib?'pri':''}">On</button><button data-g="lib" data-v="off" class="${genF.lib?'':'pri'}">Off</button></div></div>
- <div class="sm mut" style="margin-top:4px">On asks the AI to pick from your own exercises. Long prompts may need Copy instead of the buttons.</div>
- <details style="margin-top:14px"><summary style="font-weight:700;color:var(--ac);padding:8px 0">Preview Prompt</summary><textarea id="g-prompt" class="pastebox" style="min-height:220px;font-size:13px"></textarea></details>
+ <div class="glive" id="g-live"><button class="glh" data-g="live"><span class="glt">Live Prompt</span><span class="glm" id="g-meter"></span>${gChev}</button><div class="glc" id="g-lchg"></div><div class="glw" id="g-warn"></div><div class="gpre" id="g-pre"></div></div>
  <div class="h3" style="margin-top:14px">Send Prompt To</div>
  <div class="sm mut" style="margin-top:4px">Each Button Opens The Prompt Ready To Send, Same As The Meal Plan App. The Prompt Is Also Copied, In Case The Chat Opens Empty.</div>
- <div class="gsend" id="g-send"><a class="lb big" data-g="link" data-k="claude" target="_blank" rel="noopener">Claude</a><a class="lb big" data-g="link" data-k="chatgpt" target="_blank" rel="noopener">ChatGPT</a><a class="lb big" data-g="link" data-k="google" target="_blank" rel="noopener">Google</a></div>
- <button class="big full" style="margin-top:8px" data-g="copy">Copy Prompt</button>
- <button class="pri big full" style="margin-top:8px" data-g="paste">Paste AI Reply</button>
+ <div class="gsend" id="g-send"><a class="pri big" data-g="link" data-k="claude" target="_blank" rel="noopener">Claude</a><a class="pri big" data-g="link" data-k="chatgpt" target="_blank" rel="noopener">ChatGPT</a><a class="pri big" data-g="link" data-k="google" target="_blank" rel="noopener">Google</a></div>
+ <button class="pri big full" style="margin-top:8px" data-g="copy">Copy Prompt</button>
+ <button class="lb big full" style="margin-top:8px" data-g="paste">Paste AI Reply</button>
  <button class="big full" style="margin-top:8px" data-a="close">Close</button>`);
  genRefresh();
 }
 function genSave(){const {days,...rest}=genF;S.settings.gen=rest;save()}
-function genLib(){
- const eq=genF.equip,names=S.exercises.filter(x=>x.type!=='dist').map(x=>x.name).filter(n=>{
-  if(!eq.length)return true;
-  return eq.some(e=>e==='Bodyweight'?!/\(/.test(n):n.includes('('+e+')'));
- });
- return [...new Set(names)].slice(0,90);
+
+// ---- exercise library, in three sizes
+let _gdef=null;const gDefNames=()=>_gdef||(_gdef=new Set(seed().map(e=>titleCase(e.name))));
+const gEqOk=n=>{const eq=genF.equip;if(!eq.length)return true;return eq.some(e=>e==='Bodyweight'?!/\(/.test(n):n.includes('('+e+')'))};
+const gUsable=x=>x&&!x.single&&x.type!=='dist';
+function genLibAll(){return [...new Set(S.exercises.filter(gUsable).map(x=>x.name))].filter(gEqOk)}
+function genLibFav(){
+ const D=gDefNames(),cnt={};
+ S.workouts.forEach(w=>w.entries.forEach(e=>{cnt[e.ex]=(cnt[e.ex]||0)+1}));
+ const byId=new Map(S.exercises.map(x=>[x.id,x]));
+ const custom=S.exercises.filter(x=>gUsable(x)&&!D.has(titleCase(x.name)));
+ const used=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([id])=>byId.get(id)).filter(gUsable).slice(0,25);
+ return [...new Set([...custom,...used].map(x=>x.name))].filter(gEqOk).slice(0,45);
 }
+function genGroups(names){
+ const g={};
+ names.forEach(n=>{const m=n.match(/^(.*?)\s*\(([^)]*)\)\s*$/);const eq=m?m[2]:'Bodyweight Or Other',nm=m?m[1]:n;(g[eq]=g[eq]||[]).push(nm)});
+ return Object.entries(g).map(([k,v])=>`${k}: ${v.join('; ')}`);
+}
+function genLibFile(){
+ const n=genLibAll();
+ return `My Exercise Library (${n.length} exercises)\nGrouped by equipment. Write each one as Name (Equipment), for example Bench Press (Barbell).\n\n`+genGroups(n).join('\n')+'\n';
+}
+async function genShareFile(save){
+ const txt=genLibFile(),name='lift-exercises.txt';
+ try{
+  const f=new File([txt],name,{type:'text/plain'});
+  if(!save&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Lift Exercise Library'});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Library File Saved');
+ }catch(e){if(e&&e.name==='AbortError')return;toast(genCopy(txt)?'Library Copied Instead':'Could Not Share The File')}
+}
+
 function genPrompt(){
  const b=genB,f=genF,s=gSty(),T=[],A=[],R=[];
  f.days.forEach((d,i)=>(d==='T'?T:d==='A'?A:R).push(PFULL[i]));
  const freq=f.freq||s.f,restTxt={short:'30–60 sec',moderate:'60–90 sec',long:'2–3 min'}[f.rest]||s.rest;
- const inf=f.infl[b.type];
+ const infRaw=f.infl[b.type],inf=infRaw==='__other'?(f.inflOther||'').trim():infRaw;
  const hyp=b.type==='Hypertrophy'?({Beginner:'6–10',Intermediate:'10–16',Advanced:'12–20'})[f.exp]:'';
  const L=[];
  L.push(`You are an evidence-based strength and conditioning coach. Design a ${b.weeks}-week ${b.type.toLowerCase()} training block for me. Treat my choices below as requirements.`,'');
@@ -2011,8 +2141,13 @@ function genPrompt(){
  if(f.brands.length&&(!f.equip.length||f.equip.some(e=>/Machine/.test(e))))L.push(`- Machine brands available: ${f.brands.join(', ')}.`);
  if(f.uni!=='No Preference')L.push(`- Unilateral or bilateral: ${f.uni}.`);
  if(f.focus.length)L.push(`- Emphasize these muscles: ${f.focus.join(', ')}. Keep the rest at a sensible level.`);
- if(f.lib){const l=genLib();if(l.length)L.push(`- Choose exercises from this list where possible, using these exact names: ${l.join('; ')}. Add others only if needed.`)}
+ L.push('- Use standard, widely known exercise names, such as Bench Press (Barbell) or Lat Pulldown (Cable).');
+ if(f.libMode==='fav'){const n=genLibFav();if(n.length)L.push(`- My own exercises, which I use most. Prefer these where they fit, using these exact names (grouped by equipment, so write each as Name (Equipment)): ${genGroups(n).join(' | ')}. Other exercises are fine when needed.`)}
+ if(f.libMode==='full')L.push('- My full exercise library is attached as a file named lift-exercises.txt. Prefer exercises from it, using its exact names. If no file is attached, use standard names.');
  L.push(`- My experience level: ${f.exp}.`);
+ if(f.inj.length)L.push(`- Injuries or limitations to work around: ${f.inj.join('; ')}.`);
+ if(f.fav.length)L.push(`- Favourite exercises to include where they fit: ${f.fav.join('; ')}.`);
+ if(f.avoid.length)L.push(`- Exercises to avoid: ${f.avoid.join('; ')}.`);
  if(f.notes.trim())L.push(`- Other notes from me: ${f.notes.trim()}`);
  L.push('');
  L.push('COACHING RULES');
@@ -2028,6 +2163,18 @@ function genUrl(k,p){
  const q=encodeURIComponent(p),big=q.length>7000;
  return k==='claude'?'https://claude.ai/new'+(big?'':'?q='+q):k==='chatgpt'?'https://chatgpt.com/'+(big?'':'?q='+q):'https://www.google.com/search'+(big?'':'?q='+q);
 }
+const gSumTxt=id=>{
+ const f=genF;
+ const lst=(a,none)=>a.length?(a.length>3?a.slice(0,3).join(', ')+' +'+(a.length-3):a.join(', ')):none;
+ if(id==='style'){const s=gSty().n.replace(' (Describe Below)','');return s}
+ if(id==='techs')return lst(f.techs,'None');
+ if(id==='equip')return lst(f.equip,'Any');
+ if(id==='focus')return lst(f.focus,'Balanced');
+ if(id==='sess')return `${f.len} Min · ${f.exp}`;
+ if(id==='lib')return {off:'Standard Names',fav:'My Favorites',full:'Library File'}[f.libMode];
+ if(id==='notes'){const n=f.inj.length+f.fav.length+f.avoid.length+(f.notes.trim()?1:0);return n?`${n} ${n===1?'Item':'Items'}`:'None'}
+ return '';
+};
 function genRefresh(){
  const f=genF,s=gSty(),t=f.days.filter(d=>d==='T').length,a=f.days.filter(d=>d==='A').length,r=7-t-a;
  document.querySelectorAll('.gday').forEach(el=>{
@@ -2036,9 +2183,34 @@ function genRefresh(){
  const sum=$('#g-sum');if(sum)sum.textContent=t?`${t} Training · ${a} Active Rest · ${r} Rest. Tap A Day To Change It.`:'Pick At Least One Training Day.';
  const d=$('#g-desc');if(d)d.innerHTML=`${esc(s.d)}<div class="gmeta">Suggested: ${s.f}× Per Week · RIR ${esc(s.rir)} · Rest ${esc(s.rest)}</div>`;
  const fw=$('#g-freqw');if(fw)fw.innerHTML=`<select data-g="freq">${[['',`Suggested (${s.f}×)`],['1','1×'],['2','2×'],['3','3×'],['4','4×']].map(([v,l])=>`<option value="${v}" ${String(f.freq)===v?'selected':''}>${l}</option>`).join('')}</select>`;
- const inf=GINF[genB.type],ie=$('#g-inf');if(ie&&inf){const x=inf.find(i=>i.n===f.infl[genB.type]);ie.textContent=x?(x.d?x.d+' ':'')+'Used as loose inspiration only, not a copy of any program.':''}
+ const inf=GINF[genB.type],ie=$('#g-inf'),io=$('#g-inflo'),iv=f.infl[genB.type];
+ if(io)io.style.display=iv==='__other'?'block':'none';
+ if(ie&&inf){const x=inf.find(i=>i.n===iv);ie.textContent=x?(x.d?x.d+' ':'')+'Used as loose inspiration only, not a copy of any program.':(iv==='__other'?'Used as loose inspiration only, not a copy of any program.':'')}
  const bw=$('#g-brw');if(bw)bw.style.display=(!f.equip.length||f.equip.some(e=>/Machine/.test(e)))?'':'none';
- const p=genPrompt(),pe=$('#g-prompt');if(pe)pe.value=p;
+ ['style','techs','equip','focus','sess','lib','notes'].forEach(id=>{const e=$('#gv-'+id);if(e)e.textContent=gSumTxt(id)});
+ const ld=$('#g-libd'),lf=$('#g-libf');
+ if(ld){
+  const nf=genLibFav().length,na=genLibAll().length,kb=Math.max(1,Math.round(genLibFile().length/1024));
+  ld.textContent=f.libMode==='off'?'The prompt asks for standard exercise names. Anything new is added to your library when you paste the reply. This keeps the prompt short.'
+   :f.libMode==='fav'?`Adds your custom and most used exercises (${nf} right now), grouped by equipment. A few hundred characters.`
+   :`Keeps the prompt short and points to a file of your ${na} exercises (about ${kb} KB). Share or save the file, then attach it in the chat after it opens.`;
+  if(lf)lf.style.display=f.libMode==='full'?'flex':'none';
+ }
+ // live prompt
+ const p=genPrompt(),lines=p.split('\n'),prev=new Map();
+ genPrev.forEach(l=>prev.set(l,(prev.get(l)||0)+1));
+ const chg=new Set();
+ if(genPrev.length)lines.forEach((l,i)=>{const c=prev.get(l)||0;if(c>0)prev.set(l,c-1);else if(l.trim())chg.add(i)});
+ const pre=$('#g-pre');
+ if(pre)pre.innerHTML=lines.map((l,i)=>`<div class="${/^[A-Z][A-Z ()\/]+$/.test(l)&&l?'gh':''} ${chg.has(i)?'gc':''}">${esc(l)||'&nbsp;'}</div>`).join('');
+ const first=[...chg][0],lc=$('#g-lchg');
+ if(lc&&first!=null)lc.textContent='Updated: '+lines[first].replace(/^- /,'').slice(0,90);
+ else if(lc&&!genPrev.length)lc.textContent='Tap To See The Full Prompt. It Updates As You Pick.';
+ const urlOk=encodeURIComponent(p).length<=7000,mt=$('#g-meter');
+ if(mt)mt.textContent=`${p.length.toLocaleString()} Chars · About ${Math.round(p.length/4).toLocaleString()} Tokens`;
+ const wn=$('#g-warn');
+ if(wn)wn.textContent=urlOk?'':'Too Long To Open Ready To Send. Use Copy Prompt, Or Set Exercise Names To Standard Or Favorites.';
+ genPrev=lines;
  document.querySelectorAll('#g-send [data-k]').forEach(a=>a.href=genUrl(a.dataset.k,p));
  const sd=$('#g-send');if(sd)sd.style.opacity=t?1:.4,sd.style.pointerEvents=t?'':'none';
 }
@@ -2057,13 +2229,40 @@ function genPasteModal(){
  <textarea id="g-reply" class="pastebox" placeholder="Paste The Workouts Here"></textarea>
  <div class="row" style="margin-top:14px"><button class="grow" data-g="back">Back</button><button class="pri grow" data-g="apply">Create Workouts</button></div>`);
 }
+function genAddItem(k){
+ const inp=document.querySelector(`[data-gx="${k}"]`);if(!inp)return;
+ let v=inp.value.trim();if(!v)return;
+ v=GMULTI[k]?titleCase(v):cap(v);
+ if(GMULTI[k]){
+  const all=[...GMULTI[k].base,...genF.xtra[k]],hit=all.find(x=>x.toLowerCase()===v.toLowerCase());
+  if(hit){if(!genF[k].includes(hit))genF[k].push(hit)}
+  else{genF.xtra[k].push(v);genF[k].push(v)}
+ }else if(!genF[k].some(x=>x.toLowerCase()===v.toLowerCase()))genF[k].push(v);
+ genSave();
+ const body=$('#gb-'+(GMULTI[k]?(k==='brands'?'equip':k):'notes'));
+ const id=GMULTI[k]?(k==='brands'?'equip':k):'notes';
+ const bd=$('#gb-'+id);if(bd)bd.innerHTML=gBody(id);
+ const n=document.querySelector(`[data-gx="${k}"]`);if(n)n.focus();
+ genRefresh();
+}
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-g]');if(!el)return;
  const k=el.dataset.g,v=el.dataset.v;
  if(k==='open'){genOpen();return}
  if(!genF)return;
- if(k==='link'){const t=$('#g-prompt').value;el.href=genUrl(el.dataset.k,t);genCopy(t);return}
- if(k==='copy'){toast(genCopy($('#g-prompt').value)?'Prompt Copied':'Copy Failed – Open Preview And Copy By Hand');return}
+ if(k==='link'){const t=genPrompt();el.href=genUrl(el.dataset.k,t);genCopy(t);return}
+ if(k==='copy'){toast(genCopy(genPrompt())?'Prompt Copied':'Copy Failed – Open Live Prompt And Copy By Hand');return}
+ if(k==='live'){$('#g-live').classList.toggle('open');return}
+ if(k==='libshare'){genShareFile(false);return}
+ if(k==='libsave'){genShareFile(true);return}
+ if(k==='xadd'){genAddItem(el.dataset.k);return}
+ if(k==='xrm'){
+  const kk=el.dataset.k;
+  if(GMULTI[kk]){const val=el.dataset.v;genF.xtra[kk]=genF.xtra[kk].filter(x=>x!==val);genF[kk]=genF[kk].filter(x=>x!==val)}
+  else genF[kk].splice(+el.dataset.i,1);
+  const id=GMULTI[kk]?(kk==='brands'?'equip':kk):'notes',bd=$('#gb-'+id);if(bd)bd.innerHTML=gBody(id);
+  genSave();genRefresh();return;
+ }
  if(k==='paste'){genSave();genPasteModal();return}
  if(k==='back'){genModal();return}
  if(k==='apply'){
@@ -2081,8 +2280,11 @@ document.addEventListener('click',e=>{
   return;
  }
  if(k==='day'){const i=+el.dataset.i;genF.days[i]={T:'A',A:'R',R:'T'}[genF.days[i]];genRefresh();return}
- if(k==='lib'){genF.lib=v==='on';el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('pri',(b.dataset.v==='on')===genF.lib));genSave();genRefresh();return}
  if(['techs','equip','brands','focus'].includes(k)){const a=genF[k],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);el.classList.toggle('on',i<0);genSave();genRefresh()}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter')return;const el=e.target.closest&&e.target.closest('[data-gx]');
+ if(el&&genF){e.preventDefault();genAddItem(el.dataset.gx)}
 });
 function genField(e){
  const el=e.target.closest('[data-g]');if(!el||!genF||el.tagName==='BUTTON'||el.tagName==='A')return;
@@ -2093,13 +2295,220 @@ function genField(e){
  genSave();genRefresh();
 }
 document.addEventListener('change',genField);
-document.addEventListener('input',e=>{const el=e.target.closest('[data-g]');if(el&&el.tagName==='TEXTAREA'&&el.dataset.g==='notes')genField(e)});
+document.addEventListener('input',e=>{const el=e.target.closest('[data-g]');if(el&&(el.dataset.g==='notes'||el.dataset.g==='inflOther'))genField(e)});
+
 
 migrate();
 renderAll();
 if(S.active)startElapsed();
 if(syncOn())sendPending();
 try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")}catch(e){}
+</script>
+<script id="lt-js">
+// ===== Guided Tour + Info Tips (added) =====
+// Tip text lives in one place (LT_TIPS) and feeds the info buttons, the tour and the user guide.
+const LT_TIPS={"start": {"title": "Start A Workout", "body": "Tap Start an Empty Workout, or start from a template. You can build the session as you go."}, "add": {"title": "Add Exercises", "body": "Tap Add Exercises to open the library. You can pick as many as you want in one go."}, "filter": {"title": "Find Any Exercise", "body": "Search by name, narrow by body part, or pick a category like Barbell, Machine or Cable. Nothing found? Tap + Create to add it."}, "select": {"title": "Select Several At Once", "body": "Tap rows to select them. The badge shows the order you picked. Tap Add when you are done, or link two as a Superset."}, "brand": {"title": "Machine Type", "body": "Pick the brand you are using. The title updates to match, and the settings you saved for that machine come back every time."}, "settings": {"title": "Machine Settings", "body": "Pin position and seat height are always one tap away. Tap the arrow for more, tap a label to rename it, or use + Add Setting for anything else."}, "single": {"title": "Single Arm Or Leg", "body": "Switch to single arm and it becomes its own exercise, with its own history, records and settings. Sets alternate left and right. Tap a set number to flip a side."}, "plates": {"title": "Weight Or Plates", "body": "Barbells and plate loaded machines can be logged by plates instead of typing a number. Your choice is remembered for that exercise."}, "tray": {"title": "The Plate Tray", "body": "Tap the weight box to open the tray. Tap a plate to add it, tap its badge to remove one. The bar stays put and plates grow outward. The logged weight is always the total."}, "log": {"title": "Logging A Set", "body": "Previous shows last session, and tapping it fills the row. Tap the check to finish a set: empty boxes fill from Previous and the rest timer starts. RIR is reps in reserve, how many more reps you had left."}, "reorder": {"title": "Reorder Exercises", "body": "Press and hold the dotted handle, then drag. The others shuffle out of the way. For a long workout, collapse the cards first so everything fits on screen."}, "templates": {"title": "Templates", "body": "Save a finished workout as a template, or build one from scratch. Tap a template to preview it, then start it with one tap."}, "addsetting": {"title": "Add Your Own Setting", "body": "Tap + Add Setting for anything else the machine has, like back pad or handle position. Tap any label to rename or remove it."}, "singletitle": {"title": "Clear Titles", "body": "The title says Single Arm above the name, so you always know which version you are logging. Its history and records stay separate."}, "lr": {"title": "Left And Right Sets", "body": "Sets alternate automatically: 1L, 2R, 3L. Tap a set number to flip a side."}, "trayplates": {"title": "Tap To Load", "body": "Tap a plate to add it, tap its badge to take one off. Undo and Clear are right there."}, "trayextra": {"title": "Shortcuts", "body": "Same As Last Set copies the previous set's plates. Type Instead brings the number pad back for odd weights."}, "prev": {"title": "Previous", "body": "Last session's numbers for this set. Tap one to fill the row."}, "done": {"title": "Finish A Set", "body": "Tap the check. Empty boxes fill from Previous, and the rest timer starts."}, "rir": {"title": "RIR", "body": "Reps in reserve: how many more reps you had left. Turn it off in Profile if you do not track it."}, "rest": {"title": "Rest Timer", "body": "Starts when you finish a set. Adjust it by 15 seconds or skip it. It beeps and vibrates at zero."}, "collapse": {"title": "Collapse A Card", "body": "Tap the arrow or the title to fold a card down to a one line summary of your sets, weight and reps."}, "addall": {"title": "Add Them All", "body": "Tap Add to drop every selected exercise into the workout at once. Select two or more and tap Superset to link them."}};
+const LT=(()=>{
+ const T=LT_TIPS,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const raf=()=>new Promise(r=>requestAnimationFrame(()=>r()));
+ const ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg>';
+ let real=null,idx=-1,on=false,busy=false,prevTab='workout',cur=null;
+
+ // ---- keep practice data away from the real store
+ const _save=save;
+ save=function(){if(window.__lt)return;return _save.apply(this,arguments)};
+ const realSave=()=>{const f=window.__lt;window.__lt=0;try{_save()}finally{window.__lt=f}};
+ const tipsOn=()=>S.settings.tips!==false;
+
+ // ---- info buttons
+ let tipFor=null;
+ const mk=k=>{const b=document.createElement('button');b.className='lt-i';b.dataset.tip=k;b.setAttribute('aria-label',T[k].title+' Info');b.innerHTML=ICON;return b};
+ function decorate(){
+  if(on||!tipsOn())return;
+  const seen={};
+  const add=(el,k,mode)=>{if(!el||seen[k]||el.querySelector&&el.querySelector(':scope > .lt-i[data-tip="'+k+'"]'))return;seen[k]=1;
+   if(mode==='after'){if(el.nextElementSibling&&el.nextElementSibling.dataset.tip===k)return;el.after(mk(k))}
+   else{el.appendChild(mk(k));if(el.classList.contains('search'))el.classList.add('lt-s')}};
+  const pick=$('#picker.on .search'),xs=$('#app .search');
+  if(pick)add(pick,'filter','in');else if(xs&&tab==='exercises')add(xs,'filter','in');
+  const sh=$('#sheet.on');
+  if(sh){
+   add(sh.querySelector('.tgl[data-a="sgl"]'),'single','after');
+   add(sh.querySelector('.tgl[data-a="pmode"]'),'plates','after');
+   add(sh.querySelector('.sticky .shead2 b'),'settings','after');
+   const hd=sh.querySelector('.sethead');
+   if(hd){const last=hd.lastElementChild;if(last&&!last.textContent.trim())add(last,'log','in')}
+  }
+ }
+ function closePop(){const p=$('#lt-pop');if(p)p.remove();tipFor=null}
+ function openPop(btn){
+  closePop();const k=btn.dataset.tip;tipFor=k;
+  const p=document.createElement('div');p.id='lt-pop';p.innerHTML=`<b>${T[k].title}</b><p>${T[k].body}</p><span class="lt-got">Tap Anywhere To Close</span>`;
+  document.body.appendChild(p);
+  const r=btn.getBoundingClientRect(),h=p.offsetHeight,w=p.offsetWidth,vh=innerHeight,vw=innerWidth;
+  let top=r.bottom+8;if(top+h>vh-12)top=Math.max(12,r.top-h-8);
+  let left=Math.min(Math.max(12,r.left+r.width/2-w/2),vw-w-12);
+  p.style.top=top+'px';p.style.left=left+'px';
+ }
+ document.addEventListener('click',e=>{
+  if(on)return;
+  const b=e.target.closest&&e.target.closest('.lt-i');
+  if(b){e.preventDefault();e.stopImmediatePropagation();if(tipFor===b.dataset.tip)closePop();else openPop(b);return}
+  if(tipFor){e.preventDefault();e.stopImmediatePropagation();closePop()}
+ },true);
+ let sched=0;
+ const obs=new MutationObserver(()=>{if(sched)return;sched=requestAnimationFrame(()=>{sched=0;decorate()})});
+ ['#sheet','#picker','#app'].forEach(s=>{const el=$(s);if(el)obs.observe(el,{childList:true,subtree:true})});
+
+ // ---- tour helpers
+ const exId=n=>(S.exercises.find(e=>e.name===n)||{}).id;
+ const card=i=>$$('#sheet .ecard')[i];
+ const setSel=(sel,v)=>{const el=$(sel);if(!el)return;el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))};
+ const union=list=>{
+  const rs=list.filter(Boolean).map(e=>e.getBoundingClientRect());if(!rs.length)return null;
+  const t=Math.min(...rs.map(r=>r.top)),l=Math.min(...rs.map(r=>r.left)),b=Math.max(...rs.map(r=>r.bottom)),rt=Math.max(...rs.map(r=>r.right));
+  return {top:t,left:l,width:rt-l,height:b-t,bottom:b,right:rt};
+ };
+ const scroller=el=>{for(let p=el&&el.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowY;if((o==='auto'||o==='scroll')&&p.scrollHeight>p.clientHeight+2)return p}return null};
+
+ const STEPS=[
+  {tip:'start',extra:'This tour uses a practice workout, so nothing you do here is saved.',
+   pre:()=>{tab='workout';renderAll()},target:()=>[$('[data-a="start-empty"]')],
+   next:()=>$('[data-a="start-empty"]').click()},
+  {tip:'add',target:()=>[$('#sheet [data-a="add-ex"]')],next:()=>$('#sheet [data-a="add-ex"]').click()},
+  {tip:'filter',extra:'Watch the list narrow to chest machines.',target:()=>[$('#picker .pfil')],
+   act:async()=>{setSel('select[data-f="pbody"]','Chest');await wait(250);setSel('select[data-f="pcat"]','Machine')}},
+  {tip:'select',extra:'We will add two more for the rest of the tour.',target:()=>[$('#picker .xrow')],
+   act:async()=>{const r=$(`#picker [data-a="pk-row"][data-id="${exId('Chest Press (Machine)')}"]`);if(r)r.click()},
+   target2:()=>[$('#picker .xrow.sel')],
+   next:async()=>{['Lateral Raise (Cable)','Bench Press (Barbell)'].forEach(n=>{const id=exId(n);if(id&&!pick.sel.includes(id))pick.sel.push(id)});pkHead();pkList();await wait(350);$('#picker [data-a="pk-add"]').click()}},
+  {tip:'brand',extra:'Watch the title change.',target:()=>[card(0)&&card(0).querySelector('.shead2')],
+   act:async()=>{setSel('#sheet select[data-f="brand"]','Hammer Strength MTS')},
+   target2:()=>[card(0)&&card(0).querySelector('.ehead'),card(0)&&card(0).querySelector('.shead2')]},
+  {tip:'settings',target:()=>[card(0)&&card(0).querySelector('.sticky')],
+   act:async()=>{const en=S.active.entries[0],x=ex(en.ex),rows=getSettings(x,entryBrand(en));if(rows[0])rows[0].v='7';if(rows[1])rows[1].v='4';en.sx=true;renderSheet()}},
+  {tip:'single',extra:'Watch the sets turn into left and right.',target:()=>[card(1)&&card(1).querySelector('.tgl[data-a="sgl"]')],
+   act:async()=>{const b=card(1).querySelector('.tgl[data-a="sgl"]');if(b)b.click()},
+   target2:()=>{const c=card(1),rows=c?c.querySelectorAll('.setrow'):[];return [c&&c.querySelector('.trow'),rows[0],rows[1]]}},
+  {tip:'plates',extra:'Watch it switch to Plates.',target:()=>[card(2)&&card(2).querySelector('.tgl[data-a="pmode"]')],
+   act:async()=>{const b=card(2).querySelector('.tgl[data-a="pmode"]');if(b)b.click()},
+   target2:()=>[card(2)&&card(2).querySelector('.tgl[data-a="pmode"]')]},
+  {tip:'tray',extra:'We will load a plate or two.',target:()=>[card(2)&&card(2).querySelector('.wfld')],
+   act:async()=>{
+    card(2).querySelector('.wfld').click();await wait(350);await focusOn(()=>[$('#sheet .tray')]);await wait(250);
+    for(const p of ['45','25','10']){const b=$(`#sheet .tray [data-a="plate"][data-p="${p}"]`);if(b)b.click();await wait(500)}},
+   target2:()=>[$('#sheet .tray')]},
+  {tip:'reorder',extra:'Watch the cards collapse and swap places.',target:()=>[card(0)&&card(0).querySelector('.drag')],
+   act:async()=>{
+    S.active.entries.forEach(e=>e.col=true);renderSheet();await wait(500);
+    S.active.entries.unshift(S.active.entries.pop());renderSheet();
+    const c=card(0);if(c)c.classList.add('lt-pulse')},
+   target2:()=>$$('#sheet .ecard')},
+  {end:true,title:'You Are Ready',body:'Look for the ⓘ buttons beside fields for a quick tip. You can replay this tour any time from Profile.'}
+ ];
+
+ // ---- tour UI
+ function build(){
+  const b=document.createElement('div');b.id='lt-block';
+  const h=document.createElement('div');h.id='lt-hole';h.className='none';
+  const c=document.createElement('div');c.id='lt-card';c.setAttribute('role','dialog');c.setAttribute('aria-live','polite');
+  document.body.append(b,h,c);
+  c.addEventListener('click',e=>{const t=e.target.closest('[data-lt]');if(!t||busy)return;if(t.dataset.lt==='skip')finish();if(t.dataset.lt==='next')advance()});
+ }
+ function place(rect){
+  const h=$('#lt-hole');if(!h)return;
+  if(!rect){h.classList.add('none');return}
+  const pad=7;h.classList.remove('none');
+  h.style.top=(rect.top-pad)+'px';h.style.left=(rect.left-pad)+'px';h.style.width=(rect.width+pad*2)+'px';h.style.height=(rect.height+pad*2)+'px';
+ }
+ async function focusOn(getEls){
+  const els=(getEls?getEls():[]).filter(Boolean);
+  if(!els.length){place(null);return false}
+  let rect=union(els);
+  const c=$('#lt-card'),cardH=c?c.offsetHeight:190,top=64,bottom=innerHeight-cardH-18,free=bottom-top;
+  if(rect.top<top||rect.bottom>bottom){
+   const sc=scroller(els[0]);
+   const want=rect.height>=free?top:top+(free-rect.height)/2;
+   const delta=rect.top-want;
+   if(sc)sc.scrollTop+=delta;else window.scrollBy(0,delta);
+   await raf();await raf();rect=union(els);
+  }
+  place(rect);return true;
+ }
+ function lock(v){busy=v;const n=$('#lt-card .lt-next');if(n){n.disabled=v}}
+ function paint(s,i){
+  const c=$('#lt-card');if(!c)return;
+  const last=s.end,t=last?s.title:T[s.tip].title,body=last?s.body:T[s.tip].body+(s.extra?' '+s.extra:'');
+  c.innerHTML=`<div class="lt-prog"><i style="width:${Math.round((i+1)/STEPS.length*100)}%"></i></div><div class="lt-n">Step ${i+1} Of ${STEPS.length}</div><h3>${t}</h3><p>${body}</p>
+  <div class="lt-bar">${last?'<span></span>':'<button class="ghost" data-lt="skip">Skip Tour</button>'}<button class="pri lt-next" data-lt="next">${last?'Finish':'Next'}</button></div>`;
+  c.style.animation='none';void c.offsetWidth;c.style.animation='';
+ }
+ async function show(i){
+  idx=i;const s=STEPS[i];cur=s;
+  paint(s,i);lock(true);
+  if(s.end){place(null);lock(false);return}
+  if(s.pre){s.pre();await wait(200)}
+  let ok=await focusOn(s.target);
+  if(!ok){lock(false);return advance(true)}
+  if(s.act){await wait(750);try{await s.act()}catch(e){}await wait(500);if(s.target2||s.target)await focusOn(s.target2||s.target)}
+  lock(false);
+ }
+ async function advance(skipAction){
+  if(busy&&!skipAction)return;lock(true);
+  const s=STEPS[idx];
+  if(s&&s.end){lock(false);return finish()}
+  try{if(!skipAction&&s&&s.next)await s.next()}catch(e){}
+  await wait(420);
+  show(idx+1);
+ }
+ function finish(){
+  if(!on)return;
+  on=false;busy=false;
+  ['#lt-block','#lt-hole','#lt-card'].forEach(s=>{const e=$(s);if(e)e.remove()});
+  try{closePicker()}catch(e){}try{closeModal()}catch(e){}
+  try{stopRest()}catch(e){}clearInterval(elapsedTimer);
+  wkOpen=false;trayAt=null;otherEdit=null;
+  S=real;real=null;window.__lt=0;
+  S.settings.tourSeen=true;realSave();
+  tab=prevTab;renderAll();window.scrollTo(0,0);
+  decorate();
+ }
+ async function start(){
+  if(on)return;closePop();hideWelcome();
+  on=true;real=S;prevTab=tab;
+  const sb=JSON.parse(JSON.stringify(S));sb.active=null;S=sb;window.__lt=1;
+  try{closePicker()}catch(e){}try{closeModal()}catch(e){}try{stopRest()}catch(e){}
+  wkOpen=false;trayAt=null;otherEdit=null;tab='workout';renderAll();window.scrollTo(0,0);
+  build();show(0);
+ }
+
+ // ---- first run + profile help
+ function hideWelcome(){const w=$('#lt-welcome');if(w)w.remove()}
+ function welcome(){
+  if(S.settings.tourSeen||S.workouts.length||S.active||on)return;
+  const w=document.createElement('div');w.id='lt-welcome';
+  w.innerHTML=`<h3>New To Lift?</h3><p>Take a one minute tour of adding exercises, machines, single arm and plates. It uses a practice workout, so nothing is saved.</p><div class="row"><button class="grow" data-lt="later">Not Now</button><button class="pri grow" data-lt="go">Start Tour</button></div>`;
+  document.body.appendChild(w);
+ }
+ document.addEventListener('click',e=>{
+  const t=e.target.closest&&e.target.closest('[data-lt]');if(!t||t.closest('#lt-card'))return;
+  const k=t.dataset.lt;
+  if(k==='go'||k==='replay')start();
+  else if(k==='later'){S.settings.tourSeen=true;save();hideWelcome()}
+  else if(k==='tips-on'||k==='tips-off'){S.settings.tips=(k==='tips-on');save();renderAll();decorate()}
+ });
+ const _vProfile=vProfile;
+ vProfile=function(){
+  const h=_vProfile.apply(this,arguments),ton=tipsOn();
+  const help=`<div class="h3">Help</div><div class="card"><div class="row sp"><span>Guided Tour</span><button class="lb" data-lt="replay">Replay Tour</button></div>
+  <div class="row sp" style="margin-top:12px"><span>Info Buttons</span><div class="row"><button data-lt="tips-on" class="${ton?'pri':''}">On</button><button data-lt="tips-off" class="${ton?'':'pri'}">Off</button></div></div></div>`;
+  return h.replace('<div class="h3">Backup</div>',help+'<div class="h3">Backup</div>');
+ };
+ addEventListener('resize',()=>{if(on&&cur&&!cur.end)focusOn((cur.target2||cur.target))});
+ setTimeout(()=>{decorate();welcome()},2700);
+ return {start,decorate};
+})();
 </script>
 </body>
 </html>
