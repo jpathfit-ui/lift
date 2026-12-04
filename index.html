@@ -145,6 +145,11 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .prev{background:none;color:var(--mut);font-size:14px;padding:8px 0;font-weight:600}
 .chk{width:100%;padding:9px 0;background:var(--card2);color:var(--mut);display:flex;justify-content:center}
 .chk.on{background:var(--ok);color:#fff}
+.chkw{display:flex;gap:5px;align-items:center}.chkw .chk{flex:1;min-width:0}
+.plusb{flex:none;width:30px;padding:9px 0;background:var(--acbg);color:var(--ac);font-weight:800;font-size:17px;line-height:1;border-radius:10px}
+.segs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-2px 0 6px 46px;font-size:12px;font-weight:700;color:var(--mut)}
+.segb{padding:3px 9px;border-radius:999px;background:var(--acbg);color:var(--ac);font-size:12px;font-weight:800}
+.segs .tot{margin-left:2px}
 .addset{background:var(--card2);width:100%;font-weight:700;margin-top:6px}
 /* sticky note */
 .sticky{background:var(--st);color:var(--stx);border-radius:10px;padding:5px 8px 7px;margin:8px 0}
@@ -819,6 +824,7 @@ function newEntry(exId,n=3,target,brand,ss,opt){
  const cardio=x.type==='dist',cn=cardio?Math.max(1,n||1):n;
  const sets=cardio?Array.from({length:cn},()=>mk('')):[...Array.from({length:opt.warm||0},()=>mk('W')),...Array.from({length:n},()=>mk('')),...Array.from({length:opt.drops||0},()=>mk('D'))];
  const en={ex:exId,brand:brand||brandOf(x),target:target||'',ss:ss||'',sets};
+ if(isCable(x)&&x.handle)en.handle=x.handle;
  en.cs=getSettings(x,entryBrand(en)).some(r=>r.v);
  if(cardio){en.metric=x.metric||'km';en.interval=cn>1}
  if(x.single)sets.forEach((st,i)=>{st.side=i%2?'R':'L'});
@@ -848,7 +854,7 @@ function commitFinish(){
  w.entries=w.entries.filter(e=>e.sets.length);
  w.end=Date.now();w.name=titleCase(w.name||'Workout');{const d=new Date(w.start),p2=n=>String(n).padStart(2,'0');w.date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;w.time=`${p2(d.getHours())}:${p2(d.getMinutes())}`}
  const prs=[];w.entries.forEach(e=>{const t=ex(e.ex).type,b=bestEver(e.ex,entryBrand(e));const m=Math.max(...e.sets.filter(valid).map(s=>setScore(t,s)),0);if(m>b&&b>0)prs.push(ex(e.ex).name)});
- w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&isMachine(x)&&!x.fixed)x.brand=entryBrand(e)});
+ w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&isMachine(x)&&!x.fixed)x.brand=entryBrand(e);if(x&&isCable(x))x.handle=e.handle||''});
  S.workouts.push(w);if(syncOn())S.sync.pending.push(w.id);S.active=null;wkOpen=false;save();stopRest();clearInterval(elapsedTimer);
  closeModal();renderAll();
  showDone(w,prs);
@@ -902,7 +908,13 @@ function ssIndex(w,g){const gs=[];w.entries.forEach(e=>{if(e.ss&&!gs.includes(e.
 // RIR (reps in reserve): an optional per-set column for weight and rep based exercises, switched in Settings
 const rirOn=()=>S.settings.rir!==false;
 const rirFor=t=>rirOn()&&t!=='time'&&t!=='dist';
-function cols(t){return (TYPES[t].a?'38px 1fr 1fr 1fr':'38px 1fr 1fr')+(rirFor(t)?' 46px':'')+' 44px'}
+const repT=t=>TYPES[t]&&TYPES[t].b==='REPS';
+function cols(t){return (TYPES[t].a?'38px 1fr 1fr 1fr':'38px 1fr 1fr')+(rirFor(t)?' 46px':'')+(repT(t)?' 80px':' 44px')}
+function segsHTML(x,s,ei,si){
+ if(!repT(x.type)||!s.x||!s.x.length)return '';
+ const tot=Math.round(+s.b||0),first=tot-s.x.reduce((a,n)=>a+n,0);
+ return `<div class="segs"><span>${first}</span>${s.x.map((n,k)=>`<button class="segb" data-a="seg-edit" data-ei="${ei}" data-si="${si}" data-k="${k}" aria-label="Edit extra reps">+${n}</button>`).join('')}<span class="tot">= ${tot} Reps</span></div>`;
+}
 const SV_NUM=['1','2','3','4','5','6','7','8','9','10'],SV_LET=['A','B','C','D','E'];
 let otherEdit=null;
 function openSettingRename(id,b,i,isNew){
@@ -943,7 +955,7 @@ function cardioLabel(e,s){return `${s.b||0} min${s.a?' · '+s.a+' '+CMET[e.metri
 function entrySummary(x,e){
  const ds=e.sets.filter(s=>s.done);
  if(x.type==='dist')return ds.length?cardioLabel(e,ds[0]):'Not logged yet';
- const bs=bestSet(x,e.sets);return `${ds.length}/${e.sets.length} sets${bs?' · '+compact(x.type,bs):''}`;
+ const bs=bestSet(x,e.sets);return `${e.handle?e.handle+' · ':''}${ds.length}/${e.sets.length} sets${bs?' · '+compact(x.type,bs):''}`;
 }
 function cardioBlock(e,ei,prev){
  const met=e.metric||'km',interval=!!e.interval,sets=interval?e.sets:[e.sets[0]];
@@ -968,37 +980,63 @@ const plateOk=(x,b)=>x.type==='wr'&&(barLike(x)||isPlateLoaded(x,b));
 const singleOk=x=>x.type==='wr'&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
 const isLeg=x=>/legs|glutes/i.test(x.muscle||'');
 const plSide=pl=>Object.keys(pl||{}).reduce((n,k)=>n+(+k)*pl[k],0);
-const plMult=x=>barLike(x)?2:(x.single?1:2);
+const plMult=(x,s)=>barLike(x)?2:((x.single||(s&&s.side))?1:2);
 const plBase=(e,x)=>barLike(x)?(e.bar!=null?e.bar:(x.bar!=null?x.bar:(unit()==='kg'?20:45))):(e.start!=null?e.start:(x.start||0));
-function plApply(en){const x=ex(en.ex);en.sets.forEach(s=>{if(s.pl&&Object.keys(s.pl).length)s.a=String(Math.round((plBase(en,x)+plMult(x)*plSide(s.pl))*100)/100)})}
+function plApply(en){const x=ex(en.ex);en.sets.forEach(s=>{if(s.pl&&Object.keys(s.pl).length)s.a=String(Math.round((plBase(en,x)+plMult(x,s)*plSide(s.pl))*100)/100)})}
 let trayAt=null;
 function plateViz(x,s,cnt,P,vh){
  const list=[];P.forEach((p,i)=>{for(let k=0;k<(cnt[p]||0);k++)list.push(i)});
  const w=Math.max(3,Math.min(9,Math.floor(95/Math.max(list.length,1))-2));
  const pcs=dir=>`<div style="display:flex;align-items:center;flex-direction:${dir}">${list.map(i=>`<div style="width:${w}px;height:${vh(i)}px;border-radius:2px;background:#534AB7;margin:0 1px"></div>`).join('')}<div style="width:12px;height:6px;background:#9aa0aa;border-radius:3px"></div></div>`;
  if(barLike(x))return `<div class="vz"><div class="vzs">${pcs('row-reverse')}</div><div class="vzc"></div><div class="vzsh"></div><div class="vzc"></div><div class="vzs r">${pcs('row')}</div></div>`;
- const leg=isLeg(x),lab=x.single?`${s.side==='L'?'Left':'Right'} ${leg?'leg':'arm'} only`:`Both ${leg?'legs':'arms'}, same plates on each`;
+ const leg=isLeg(x),lab=(x.single||s.side)?`${s.side==='L'?'Left':'Right'} ${leg?'leg':'arm'} only`:`Both ${leg?'legs':'arms'}, same plates on each`;
  return `<div style="margin:0 0 8px"><div class="sm mut" style="margin:0 0 2px">${lab}</div><div class="arm"><div class="vzsh" style="width:56px"></div><div class="vzc" style="height:20px"></div><div class="vzs r">${pcs('row')}</div></div></div>`;
 }
 function trayHTML(e,ei,si,x){
  const s=e.sets[si],u=unit(),P=PLATES[u],n=P.length,cnt=s.pl||{};
  const dia=i=>Math.round(46-i*(14/(n-1))),vh=i=>Math.round(50-i*(32/(n-1)));
- const bl=barLike(x),base=plBase(e,x),mult=plMult(x),side=plSide(cnt),total=Math.round((base+mult*side)*100)/100;
+ const bl=barLike(x),base=plBase(e,x),mult=plMult(x,s),side=plSide(cnt),total=Math.round((base+mult*side)*100)/100;
  const opts=bl?BARS[u]:[0,10,20,25,30,40,50];
  const lab=v=>(bl&&v===(u==='kg'?10:25))?`EZ ${v} ${u}`:`${v} ${u}`;
  const nm=bl?'bar':'start',per=bl?'side':'arm';
  const at=`data-ei="${ei}" data-si="${si}"`;
  let nth=0;for(let k=0;k<=si;k++)if(!e.sets[k].t)nth++;
- return `<div class="tray"><div class="row sp" style="margin:0 0 8px"><b style="font-size:13px">Set ${s.t||nth}${x.single&&s.side?s.side:''}, ${bl?'plates per side':(x.single?(isLeg(x)?'plates on this leg':'plates on this arm'):(isLeg(x)?'plates on each leg':'plates on each arm'))}</b><div class="row" style="gap:6px"><span class="lbl">${bl?'Bar':'Start'}</span><select class="trsel" data-f="trbase" data-ei="${ei}">${opts.map(v=>`<option value="${v}" ${v===base?'selected':''}>${esc(lab(v))}</option>`).join('')}${opts.includes(base)?'':`<option value="${base}" selected>${base} ${u}</option>`}</select></div></div>
+ return `<div class="tray"><div class="row sp" style="margin:0 0 8px"><b style="font-size:13px">Set ${s.t||nth}${s.side||''}, ${bl?'plates per side':((x.single||s.side)?(isLeg(x)?'plates on this leg':'plates on this arm'):(isLeg(x)?'plates on each leg':'plates on each arm'))}</b><div class="row" style="gap:6px"><span class="lbl">${bl?'Bar':'Start'}</span><select class="trsel" data-f="trbase" data-ei="${ei}">${opts.map(v=>`<option value="${v}" ${v===base?'selected':''}>${esc(lab(v))}</option>`).join('')}${opts.includes(base)?'':`<option value="${base}" selected>${base} ${u}</option>`}</select></div></div>
  ${plateViz(x,s,cnt,P,vh)}
  <div class="trp">${P.map((p,i)=>`<button class="pl" style="width:${dia(i)}px;height:${dia(i)}px" data-a="plate" ${at} data-p="${p}" aria-label="Add ${p} ${u} plate">${p}${cnt[p]?`<b data-a="plate-rm" ${at} data-p="${p}">${cnt[p]}</b>`:''}</button>`).join('')}</div>
  <div class="row sp" style="margin-top:10px;gap:8px"><div class="sm mut">${base} ${nm} + ${mult===2?'2 × ':''}${Math.round(side*100)/100} = <b style="color:var(--tx)">${total} ${u}</b></div><div class="row" style="gap:6px"><button class="mini" data-a="pl-undo" ${at}>Undo</button><button class="mini" data-a="pl-clr" ${at}>Clear</button></div></div>
  <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="mini grow" data-a="pl-same" ${at}>Same as last set</button><button class="mini" data-a="pl-kb" ${at}>Type instead</button><button class="mini" data-a="tray-x">Done</button></div></div>`;
 }
-function togglesHTML(x,eb,ei){
- const sOk=singleOk(x),pOk=plateOk(x,eb);if(!sOk&&!pOk)return '';
+const isCable=x=>x.type==='wr'&&!isMachine(x)&&catOf(x)==='Cable';
+const sideOk=x=>x.type!=='dist'&&!barLike(x);
+function sideBtns(ei,si){
+ const en=S.active.entries[ei],x=ex(en.ex),cur=en.sets[si].side||'';
+ const b=(v,l)=>`<button class="mi" data-a="sside" data-ei="${ei}" data-si="${si}" data-v="${v}">${l}${cur===v?' ✓':''}</button>`;
+ if(x.single)return b('L','Left Side')+b('R','Right Side');
+ if(!sideOk(x))return '';
+ return b('','Bilateral (Both Sides)')+b('L','Unilateral: Left')+b('R','Unilateral: Right');
+}
+const HANDLE_GROUPS=[['Common',['Straight Bar','EZ Curl Bar','Rope','V-Bar','Lat Pulldown Bar','Neutral Grip Pulldown Bar','Multi-Grip Bar','Rotating Straight Bar','Close Grip Row Handle','V-Handle (Double D)','Single D-Handle','Stirrup Handle','Ankle Cuff','Wrist Cuff']],['CoreFX',['CoreFX Biceps Pull Up Handle']]];
+const ALL_HANDLES=HANDLE_GROUPS.reduce((a,g)=>a.concat(g[1]),[]);
+function handleSel(e,ei){
+ const cur=e.handle||'',mine=(S.handles||[]).filter(h=>!ALL_HANDLES.includes(h));
+ const o=v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`;
+ const known=ALL_HANDLES.includes(cur)||mine.includes(cur);
+ return `<span class="sm mut">Handle</span><select class="bsel2" style="flex:1;min-width:0" data-f="handle" data-ei="${ei}"><option value="">Not Set</option>${HANDLE_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(o).join('')}</optgroup>`).join('')}${mine.length?`<optgroup label="My Handles">${mine.map(o).join('')}</optgroup>`:''}${cur&&!known?o(cur):''}<option value="__other">Other…</option></select>`;
+}
+function openHandleModal(ei){
+ modal(`<h3>New Handle</h3><input id="hn" placeholder="Handle Name" autocapitalize="words"><div class="row" style="margin-top:12px"><button class="grow" data-a="handle-cancel">Cancel</button><button class="pri grow" data-a="handle-save" data-ei="${ei}">Save</button></div>`);
+ const el=$('#hn');if(el)el.focus();
+}
+function segModal(ei,si,k){
+ const st=S.active.entries[ei].sets[si],isNew=k==='',at=`data-ei="${ei}" data-si="${si}" data-k="${k}"`;
+ modal(`<h3>${isNew?'Add Reps':'Edit Extra Reps'}</h3><p class="sm mut" style="margin:0 0 8px">${isNew?'Reps you did after stopping to reset. They are added to this set\'s total.':'Change the number or remove it. The set total updates.'}</p><input id="sgn" type="number" inputmode="numeric" placeholder="Reps" value="${isNew?'':st.x[+k]}"><div class="row" style="margin-top:12px">${isNew?'':`<button class="lr" data-a="seg-rm" ${at}>Remove</button>`}<button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="seg-save" ${at}>${isNew?'Add':'Save'}</button></div>`);
+ const el=$('#sgn');if(el)el.focus();
+}
+function togglesHTML(x,eb,ei,e){
+ const sOk=singleOk(x),pOk=plateOk(x,eb),cOk=isCable(x)&&e;if(!sOk&&!pOk&&!cOk)return '';
  const leg=isLeg(x);
- return `<div class="trow">${sOk?`<button class="tgl ${x.single?'on':''}" data-a="sgl" data-ei="${ei}" data-want="${x.single?'both':'one'}" aria-pressed="${!!x.single}">${x.single?(leg?'Single leg':'Single arm'):(leg?'Both legs':'Both arms')}</button>`:''}${pOk?`<button class="tgl ${x.pm?'on':''}" data-a="pmode" data-ei="${ei}" data-v="${x.pm?'0':'1'}" aria-pressed="${!!x.pm}">${x.pm?'Plates':'Weight'}</button>`:''}</div>`;
+ return `<div class="trow">${sOk?`<button class="tgl ${x.single?'on':''}" data-a="sgl" data-ei="${ei}" data-want="${x.single?'both':'one'}" aria-pressed="${!!x.single}">${x.single?(leg?'Single leg':'Single arm'):(leg?'Both legs':'Both arms')}</button>`:''}${pOk?`<button class="tgl ${x.pm?'on':''}" data-a="pmode" data-ei="${ei}" data-v="${x.pm?'0':'1'}" aria-pressed="${!!x.pm}">${x.pm?'Plates':'Weight'}</button>`:''}</div>${cOk?`<div class="trow" style="align-items:center;gap:8px">${handleSel(e,ei)}</div>`:''}`;
 }
 function variantFor(x){
  if(x.single)return S.exercises.find(p=>p.id===x.parent)||null;
@@ -1025,7 +1063,7 @@ function vEntry(w,e,ei){
   let n=0;
   const hd=`<div class="sethead" style="grid-template-columns:${cols(x.type)}"><span>SET</span><span>PREVIOUS</span>${T.a?`<span>${(T.a==='WEIGHT'||T.a==='+WEIGHT')?T.a+' ('+unit().toUpperCase()+')':T.a}</span>`:''}<span>${T.b}</span>${rirFor(x.type)?'<span>RIR</span>':''}<span></span></div>`;
   const rows=e.sets.map((s,si)=>{
-   if(!s.t)n++;const lab=s.t||(n+(x.single&&s.side?s.side:'')),p=prev[si];
+   if(!s.t)n++;const lab=s.t||(n+(s.side||'')),p=prev[si];
    const here=pm&&trayAt&&trayAt.ei===ei&&trayAt.si===si;
    const wcell=T.a?((pm&&!s.kb)?`<button class="wfld ${here?'sel':''}" data-a="tray" data-ei="${ei}" data-si="${si}">${s.a!==''&&s.a!=null?esc(s.a):'–'}</button>`:`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="a" value="${esc(s.a)}">`):'';
    return `${here?trayHTML(e,ei,si,x):''}<div class="setrow ${s.done?'done':''}" style="grid-template-columns:${cols(x.type)}">
@@ -1034,10 +1072,10 @@ function vEntry(w,e,ei){
    ${wcell}
    <input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="b" value="${esc(s.b)}">
    ${rirFor(x.type)?`<input type="number" inputmode="numeric" class="rir" placeholder="–" aria-label="Reps In Reserve" data-f="set" data-ei="${ei}" data-si="${si}" data-k="r" value="${esc(s.r||'')}">`:''}
-   <button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button></div>`}).join('');
+   ${repT(x.type)?`<div class="chkw"><button class="plusb" data-a="seg-add" data-ei="${ei}" data-si="${si}" aria-label="Add more reps to this set">+</button><button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button></div>`:`<button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button>`}</div>${segsHTML(x,s,ei,si)}`}).join('');
   body=`${hd}${rows}<button class="addset" data-a="add-set" data-ei="${ei}">+ Add Set</button>`;
  }
- return `${wrapA}${head0}${e.target?`<div class="sm mut">Target: ${esc(e.target)}</div>`:''}${togglesHTML(x,eb,ei)}${sticky}${body}</div>`;
+ return `${wrapA}${head0}${e.target?`<div class="sm mut">Target: ${esc(e.target)}</div>`:''}${togglesHTML(x,eb,ei,e)}${sticky}${body}</div>`;
 }
 function renderSheet(){
  const sh=$('#sheet'),w=S.active;
@@ -1187,7 +1225,7 @@ async function guard(fn){
 function workoutPayload(w){
  const d=new Date(w.start),p=n=>String(n).padStart(2,'0');
  return {id:w.id,name:w.name,tpl:w.tpl||'',date:w.date||`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,time:w.time||`${p(d.getHours())}:${p(d.getMinutes())}`,start:w.start,end:w.end,unit:unit(),
-  entries:w.entries.map(e=>{const x=ex(e.ex),b=entryBrand(e);return {ex:x.name,kind:x.type,brand:b==='Any'?'':b,ss:e.ss||'',metric:x.type==='dist'?CMET_LONG[e.metric||'km']:'',sets:e.sets.map(s=>({t:s.t||'',a:s.a,b:s.b,side:s.side||'',rir:s.r||''}))}})};
+  entries:w.entries.map(e=>{const x=ex(e.ex),b=entryBrand(e);return {ex:x.name,kind:x.type,brand:b==='Any'?'':b,ss:e.ss||'',handle:e.handle||'',metric:x.type==='dist'?CMET_LONG[e.metric||'km']:'',sets:e.sets.map(s=>({t:s.t||'',a:s.a,b:s.b,side:s.side||'',x:s.x||[],rir:s.r||''}))}})};
 }
 function settingsPayload(w){
  const seen={},out=[];
@@ -1270,9 +1308,10 @@ function trendRows(){
  (S.sync.log||[]).forEach(r=>{if(!have.has(r.wid))rows.push(r)});
  return rows;
 }
+const isSingleName=n=>/\s–\s*Single (Arm|Leg)\s*$/i.test(n||'');
 function sessionsOf(rows,bySide){
  const m={};
- rows.forEach(r=>{if(r.st==='W')return;const sd=bySide?(r.side||''):'';const k=r.wid+'|'+r.ex+'|'+r.brand+'|'+sd;
+ rows.forEach(r=>{if(r.st==='W')return;const sd=(bySide&&isSingleName(r.ex))?(r.side||''):'';const k=r.wid+'|'+r.ex+'|'+r.brand+'|'+sd;
   const s=m[k]||(m[k]={t:r.t,ex:r.ex,brand:r.brand,kind:r.kind,key:r.ex+'|'+r.brand,side:sd,v:0});
   const v=r.kind==='wr'?e1rm(r.a,r.b):r.kind==='dist'?r.a:r.b;if(v>s.v)s.v=v});
  return Object.values(m).sort((a,b)=>a.t-b.t);
@@ -1528,8 +1567,14 @@ document.addEventListener('click',e=>{
   case 'pl-same':{const en=w.entries[+d.ei],s=en.sets[+d.si];let src=null;for(let k=+d.si-1;k>=0;k--)if(en.sets[k].pl&&Object.keys(en.sets[k].pl).length){src=en.sets[k];break}
    if(!src){toast('No earlier set with plates');break}s.pl=JSON.parse(JSON.stringify(src.pl));s.plh=(src.plh||[]).slice();plApply(en);save();renderSheet();break}
   case 'pl-kb':{const s=w.entries[+d.ei].sets[+d.si];s.kb=true;trayAt=null;save();renderSheet();break}
-  case 'sside':{w.entries[+d.ei].sets[+d.si].side=d.v;save();closeModal();renderSheet();break}
-  case 'settype':modal(`<h3>Set Type</h3>${[['','Normal'],['W','Warm Up'],['D','Drop Set'],['F','Failure']].map(([v,l])=>`<button class="mi" data-a="stype" data-ei="${d.ei}" data-si="${d.si}" data-v="${v}">${l}</button>`).join('')}${ex(w.entries[+d.ei].ex).single?`<button class="mi" data-a="sside" data-ei="${d.ei}" data-si="${d.si}" data-v="L">Left Side</button><button class="mi" data-a="sside" data-ei="${d.ei}" data-si="${d.si}" data-v="R">Right Side</button>`:''}<button class="mi bad" data-a="sdel" data-ei="${d.ei}" data-si="${d.si}">Delete Set</button>`);break;
+  case 'sside':{const en=w.entries[+d.ei],st=en.sets[+d.si];if(d.v)st.side=d.v;else delete st.side;plApply(en);save();closeModal();renderSheet();break}
+  case 'handle-save':{const v=titleCase(($('#hn').value||'').trim()),en=w.entries[+d.ei];if(v&&en){S.handles=S.handles||[];if(!S.handles.includes(v)&&!ALL_HANDLES.includes(v))S.handles.push(v);en.handle=v}save();closeModal();renderSheet();break}
+  case 'handle-cancel':closeModal();renderSheet();break;
+  case 'seg-add':{const st=w.entries[+d.ei].sets[+d.si];if(!(+st.b>0)){toast('Enter Reps First');break}segModal(+d.ei,+d.si,'');break}
+  case 'seg-edit':segModal(+d.ei,+d.si,d.k);break;
+  case 'seg-save':{const st=w.entries[+d.ei].sets[+d.si],n=Math.round(+$('#sgn').value);if(n>0){st.x=st.x||[];if(d.k===''){st.x.push(n);st.b=String((+st.b||0)+n)}else{const k=+d.k;st.b=String((+st.b||0)-st.x[k]+n);st.x[k]=n}}save();closeModal();renderSheet();break}
+  case 'seg-rm':{const st=w.entries[+d.ei].sets[+d.si],k=+d.k;if(st.x&&st.x[k]!=null){st.b=String((+st.b||0)-st.x[k]);st.x.splice(k,1);if(!st.x.length)delete st.x}save();closeModal();renderSheet();break}
+  case 'settype':modal(`<h3>Set Type</h3>${[['','Normal'],['W','Warm Up'],['D','Drop Set'],['F','Failure']].map(([v,l])=>`<button class="mi" data-a="stype" data-ei="${d.ei}" data-si="${d.si}" data-v="${v}">${l}</button>`).join('')}${sideBtns(+d.ei,+d.si)}<button class="mi bad" data-a="sdel" data-ei="${d.ei}" data-si="${d.si}">Delete Set</button>`);break;
   case 'stype':w.entries[+d.ei].sets[+d.si].t=d.v;save();closeModal();renderSheet();break;
   case 'sdel':{const en=w.entries[+d.ei];en.sets.splice(+d.si,1);save();closeModal();renderSheet();break}
   case 'prevfill':{const en=w.entries[+d.ei],s=en.sets[+d.si],p=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];if(p&&!s.done){s.a=p.a??'';s.b=p.b??'';save();renderSheet()}break}
@@ -1623,6 +1668,7 @@ document.addEventListener('change',e=>{
  else if(f==='exmuscle'){$('#xmo').style.display=t.value==='__other'?'block':'none'}
  else if(f==='exbrand'){$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
  else if(f==='machtoggle'){$('#xbwrap').style.display=t.checked?'block':'none'}
+ else if(f==='handle'){const ei=+t.dataset.ei,en=S.active.entries[ei];if(t.value==='__other'){openHandleModal(ei);return}en.handle=t.value;save();renderSheet()}
  else if(f==='brand'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);const nb=pickBrand(t.value);en.brand=nb;if(x){x.brand=nb;en.cs=getSettings(x,nb).some(r=>r.v)}save();renderSheet()}
  else if(f==='line'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.brand=t.value;if(x){x.brand=t.value;en.cs=getSettings(x,t.value).some(r=>r.v)}save();renderSheet()}
  else if(f==='xbody'){xf.body=t.value;renderXList()}
@@ -2336,7 +2382,7 @@ try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")}ca
 <script id="lt-js">
 // ===== Guided Tour + Info Tips (added) =====
 // Tip text lives in one place (LT_TIPS) and feeds the info buttons, the tour and the user guide.
-const LT_TIPS={"start": {"title": "Start A Workout", "body": "Tap Start an Empty Workout, or start from a template. You can build the session as you go."}, "add": {"title": "Add Exercises", "body": "Tap Add Exercises to open the library. You can pick as many as you want in one go."}, "filter": {"title": "Find Any Exercise", "body": "Search by name, narrow by body part, or pick a category like Barbell, Machine or Cable. Nothing found? Tap + Create to add it."}, "select": {"title": "Select Several At Once", "body": "Tap rows to select them. The badge shows the order you picked. Tap Add when you are done, or link two as a Superset."}, "brand": {"title": "Machine Type", "body": "Pick the brand you are using. The title updates to match, and the settings you saved for that machine come back every time."}, "settings": {"title": "Machine Settings", "body": "Pin position and seat height are always one tap away. Tap the arrow for more, tap a label to rename it, or use + Add Setting for anything else."}, "single": {"title": "Single Arm Or Leg", "body": "Switch to single arm and it becomes its own exercise, with its own history, records and settings. Sets alternate left and right. Tap a set number to flip a side."}, "plates": {"title": "Weight Or Plates", "body": "Barbells and plate loaded machines can be logged by plates instead of typing a number. Your choice is remembered for that exercise."}, "tray": {"title": "The Plate Tray", "body": "Tap the weight box to open the tray. Tap a plate to add it, tap its badge to remove one. The bar stays put and plates grow outward. The logged weight is always the total."}, "log": {"title": "Logging A Set", "body": "Previous shows last session, and tapping it fills the row. Tap the check to finish a set: empty boxes fill from Previous and the rest timer starts. RIR is reps in reserve, how many more reps you had left."}, "reorder": {"title": "Reorder Exercises", "body": "Press and hold the dotted handle, then drag. The others shuffle out of the way. For a long workout, collapse the cards first so everything fits on screen."}, "templates": {"title": "Templates", "body": "Save a finished workout as a template, or build one from scratch. Tap a template to preview it, then start it with one tap."}, "addsetting": {"title": "Add Your Own Setting", "body": "Tap + Add Setting for anything else the machine has, like back pad or handle position. Tap any label to rename or remove it."}, "singletitle": {"title": "Clear Titles", "body": "The title says Single Arm above the name, so you always know which version you are logging. Its history and records stay separate."}, "lr": {"title": "Left And Right Sets", "body": "Sets alternate automatically: 1L, 2R, 3L. Tap a set number to flip a side."}, "trayplates": {"title": "Tap To Load", "body": "Tap a plate to add it, tap its badge to take one off. Undo and Clear are right there."}, "trayextra": {"title": "Shortcuts", "body": "Same As Last Set copies the previous set's plates. Type Instead brings the number pad back for odd weights."}, "prev": {"title": "Previous", "body": "Last session's numbers for this set. Tap one to fill the row."}, "done": {"title": "Finish A Set", "body": "Tap the check. Empty boxes fill from Previous, and the rest timer starts."}, "rir": {"title": "RIR", "body": "Reps in reserve: how many more reps you had left. Turn it off in Profile if you do not track it."}, "rest": {"title": "Rest Timer", "body": "Starts when you finish a set. Adjust it by 15 seconds or skip it. It beeps and vibrates at zero."}, "collapse": {"title": "Collapse A Card", "body": "Tap the arrow or the title to fold a card down to a one line summary of your sets, weight and reps."}, "addall": {"title": "Add Them All", "body": "Tap Add to drop every selected exercise into the workout at once. Select two or more and tap Superset to link them."}};
+const LT_TIPS={"start": {"title": "Start A Workout", "body": "Tap Start an Empty Workout, or start from a template. You can build the session as you go."}, "add": {"title": "Add Exercises", "body": "Tap Add Exercises to open the library. You can pick as many as you want in one go."}, "filter": {"title": "Find Any Exercise", "body": "Search by name, narrow by body part, or pick a category like Barbell, Machine or Cable. Nothing found? Tap + Create to add it."}, "select": {"title": "Select Several At Once", "body": "Tap rows to select them. The badge shows the order you picked. Tap Add when you are done, or link two as a Superset."}, "brand": {"title": "Machine Type", "body": "Pick the brand you are using. The title updates to match, and the settings you saved for that machine come back every time."}, "settings": {"title": "Machine Settings", "body": "Pin position and seat height are always one tap away. Tap the arrow for more, tap a label to rename it, or use + Add Setting for anything else."}, "single": {"title": "Single Arm Or Leg", "body": "Switch to single arm and it becomes its own exercise, with its own history, records and settings. Sets alternate left and right. Tap a set number to flip a side."}, "plates": {"title": "Weight Or Plates", "body": "Barbells and plate loaded machines can be logged by plates instead of typing a number. Your choice is remembered for that exercise."}, "tray": {"title": "The Plate Tray", "body": "Tap the weight box to open the tray. Tap a plate to add it, tap its badge to remove one. The bar stays put and plates grow outward. The logged weight is always the total."}, "log": {"title": "Logging A Set", "body": "Previous shows last session, and tapping it fills the row. Tap the check to finish a set: empty boxes fill from Previous and the rest timer starts. RIR is reps in reserve, how many more reps you had left."}, "reorder": {"title": "Reorder Exercises", "body": "Press and hold the dotted handle, then drag. The others shuffle out of the way. For a long workout, collapse the cards first so everything fits on screen."}, "templates": {"title": "Templates", "body": "Save a finished workout as a template, or build one from scratch. Tap a template to preview it, then start it with one tap."}, "addsetting": {"title": "Add Your Own Setting", "body": "Tap + Add Setting for anything else the machine has, like back pad or handle position. Tap any label to rename or remove it."}, "singletitle": {"title": "Clear Titles", "body": "The title says Single Arm above the name, so you always know which version you are logging. Its history and records stay separate."}, "reset": {"title": "Reps After A Reset", "body": "Stopped to reset but kept going? Tap the + next to the check and enter the extra reps. They show as a badge and add to the set total."}, "lr": {"title": "Left And Right Sets", "body": "Sets alternate automatically: 1L, 2R, 3L. Tap a set number to flip a side. On any other exercise, tap a set number to make just that set unilateral."}, "trayplates": {"title": "Tap To Load", "body": "Tap a plate to add it, tap its badge to take one off. Undo and Clear are right there."}, "trayextra": {"title": "Shortcuts", "body": "Same As Last Set copies the previous set's plates. Type Instead brings the number pad back for odd weights."}, "prev": {"title": "Previous", "body": "Last session's numbers for this set. Tap one to fill the row."}, "done": {"title": "Finish A Set", "body": "Tap the check. Empty boxes fill from Previous, and the rest timer starts."}, "rir": {"title": "RIR", "body": "Reps in reserve: how many more reps you had left. Turn it off in Profile if you do not track it."}, "rest": {"title": "Rest Timer", "body": "Starts when you finish a set. Adjust it by 15 seconds or skip it. It beeps and vibrates at zero."}, "collapse": {"title": "Collapse A Card", "body": "Tap the arrow or the title to fold a card down to a one line summary of your sets, weight and reps."}, "addall": {"title": "Add Them All", "body": "Tap Add to drop every selected exercise into the workout at once. Select two or more and tap Superset to link them."}};
 const LT=(()=>{
  const T=LT_TIPS,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
