@@ -1563,7 +1563,12 @@ document.addEventListener('click',e=>{
   case 'mv-up':{trayAt=null;const i=+d.ei;[w.entries[i-1],w.entries[i]]=[w.entries[i],w.entries[i-1]];save();closeModal();renderSheet();break}
   case 'mv-dn':{trayAt=null;const i=+d.ei;[w.entries[i+1],w.entries[i]]=[w.entries[i],w.entries[i+1]];save();closeModal();renderSheet();break}
   case 'rm-ex':trayAt=null;w.entries.splice(+d.ei,1);fixSS(w.entries);save();closeModal();renderSheet();break;
-  case 'add-set':{const en=w.entries[+d.ei],ns={a:'',b:'',done:false,t:''};if(ex(en.ex).single){const l=en.sets[en.sets.length-1];ns.side=l&&l.side==='L'?'R':'L'}en.sets.push(ns);save();renderSheet();break}
+  case 'add-set':{const en=w.entries[+d.ei],ns={a:'',b:'',done:false,t:''};if(ex(en.ex).single){const l=en.sets[en.sets.length-1];ns.side=l&&l.side==='L'?'R':'L'}
+   // Prefill from last session's matching set, else the most recent normal set here. Editable.
+   const pv=(lastPerformance(en.ex,entryBrand(en))||[])[en.sets.length];
+   if(pv){ns.a=pv.a??'';ns.b=pv.b??''}
+   else{const src=[...en.sets].reverse().find(t=>!t.t&&((t.a!==''&&t.a!=null)||(t.b!==''&&t.b!=null)));if(src){ns.a=src.a??'';ns.b=src.b??'';if(src.pl)ns.pl=JSON.parse(JSON.stringify(src.pl))}}
+   en.sets.push(ns);save();renderSheet();break}
   case 'sgl':{const en=w.entries[+d.ei],x=ex(en.ex);if((d.want==='one')===!!x.single)break;const v=variantFor(x);if(!v){toast('Original exercise not found');break}
    v.pm=x.pm;en.ex=v.id;en.sets.forEach((s,i)=>{if(v.single)s.side=s.side||(i%2?'R':'L');else delete s.side});plApply(en);trayAt=null;save();renderSheet();break}
   case 'pmode':{const en=w.entries[+d.ei],x=S.exercises.find(x=>x.id===en.ex);if(x){x.pm=d.v==='1'}trayAt=null;save();renderSheet();break}
