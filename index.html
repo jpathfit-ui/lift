@@ -912,6 +912,22 @@ function showDone(w,prs){
 function closeDone(){if(snowStop){snowStop();snowStop=null}const el=document.getElementById('done');if(el)el.remove()}
 
 // ================= workout sheet =================
+// After finishing a set in a superset, move on to the next exercise in it
+function ssNext(w,ei){
+ const g=w.entries[ei].ss;if(!g)return null;
+ const n=w.entries.length;
+ for(let k=1;k<n;k++){const i=(ei+k)%n,e=w.entries[i];if(e.ss!==g)continue;const si=e.sets.findIndex(t=>!t.done);if(si>=0)return {ei:i,si}}
+ return null;
+}
+function ssScroll(j){
+ const en=S.active&&S.active.entries[j.ei];if(!en)return;
+ if(en.col){en.col=false;save();renderSheet()}
+ requestAnimationFrame(()=>{
+  const card=document.querySelector(`.ecard[data-ecard="${j.ei}"]`);if(!card)return;
+  const row=card.querySelectorAll('.setrow')[j.si]||card;
+  row.scrollIntoView({block:'center',behavior:'smooth'});
+ });
+}
 function fixSS(list){const c={};list.forEach(e=>{if(e.ss)c[e.ss]=(c[e.ss]||0)+1});list.forEach(e=>{if(e.ss&&c[e.ss]<2)e.ss=''})}
 function ssIndex(w,g){const gs=[];w.entries.forEach(e=>{if(e.ss&&!gs.includes(e.ss))gs.push(e.ss)});return gs.indexOf(g)}
 // RIR (reps in reserve): an optional per-set column for weight and rep based exercises, switched in Settings
@@ -1593,13 +1609,15 @@ document.addEventListener('click',e=>{
   case 'sdel':{const en=w.entries[+d.ei];en.sets.splice(+d.si,1);save();closeModal();renderSheet();break}
   case 'prevfill':{const en=w.entries[+d.ei],s=en.sets[+d.si],p=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];if(p&&!s.done){s.a=p.a??'';s.b=p.b??'';save();renderSheet()}break}
   case 'done':{
+   let jump=null;
    const en=w.entries[+d.ei],s=en.sets[+d.si],prev=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];
    if(!s.done){
     if(s.b===''&&prev)s.b=prev.b;if(s.a===''&&prev&&prev.a!==undefined)s.a=prev.a;
     if(s.b===''||s.b==null){toast('Enter a value first');return}
     s.done=true;if(ex(en.ex).type!=='dist')startRest(S.settings.rest);
+    jump=ssNext(w,+d.ei);
    }else s.done=false;
-   save();renderSheet();renderMini();break}
+   save();renderSheet();renderMini();if(jump)ssScroll(jump);break}
   case 'sadd':{const x=S.exercises.find(x=>x.id===d.id),rows=getSettings(x,d.brand);rows.push({k:'',v:''});save();renderSheet();openSettingRename(d.id,d.brand,rows.length-1,true);break}
   case 'srename':openSettingRename(d.id,d.brand,+d.i,false);break;
   case 'srename-save':{const x=S.exercises.find(x=>x.id===d.id),r=getSettings(x,d.brand)[+d.i];if(r){r.k=titleCase(($('#srn').value||'').trim())||'Setting'}save();closeModal();renderSheet();break}
