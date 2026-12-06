@@ -747,6 +747,11 @@ const IC={
  cd:'<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
  timer:'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="13.5" r="8"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/></svg>'
 };
+// Set numbers: warm-ups keep their tag. A left and right pair share one number (1L, 1R, 2L, 2R).
+function setNums(sets){const out=[];let n=0,open=null;sets.forEach(s=>{
+ if(s.t){out.push(s.t);return}
+ if(s.side){if(open&&open.side!==s.side){out.push(open.n);open=null}else{n++;open={n,side:s.side};out.push(n)}}
+ else{n++;open=null;out.push(n)}});return out}
 function setLabel(t,s){
  if(t==='wr')return `${s.a||0} ${unit()} × ${s.b||0}`;
  if(t==='bw')return s.a?`+${s.a} ${unit()} × ${s.b||0}`:`${s.b||0} reps`;
@@ -819,7 +824,10 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:33,title:'Easier Weight And Reps Entry',notes:[
+const RELEASE={v:36,title:'Left And Right Sets Pair Up',notes:[
+ ['Paired Set Numbers','A left and right set now share a number: 1L, 1R, 2L, 2R.'],
+ ['Swipe To Delete Fixed','Tapping Delete after a swipe now deletes the set instead of checking the one under your finger.'],
+ ['Legs Say Legs','Leg exercises now say Both Legs, Single Leg and plates on each leg instead of arms.'],
  ['Tap And Type','Tap a weight or reps box and it clears so you can just type. Leave it empty and the old number comes back.'],
  ['Plates On Hammer Strength','Hammer Strength plate loaded and MTS machines now have the Weight or Plates switch.'],
  ['Plates On Belt Squat','Belt Squat always has the Weight or Plates switch. Set the Start weight for the empty machine.'],
@@ -1030,7 +1038,7 @@ const isPlateLoaded=(x,b)=>isMachine(x)&&(PLATE_BRANDS.includes(b)||PLATE_NAMES.
 const barLike=x=>x.type==='wr'&&!isMachine(x)&&catOf(x)==='Barbell';
 const plateOk=(x,b)=>x.type==='wr'&&(barLike(x)||isPlateLoaded(x,b));
 const singleOk=x=>x.type==='wr'&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
-const isLeg=x=>/legs|glutes/i.test(x.muscle||'');
+const isLeg=x=>/legs|glutes|quads|hamstrings|calves|adductors|abductors/i.test(x.muscle||'');
 const plSide=pl=>Object.keys(pl||{}).reduce((n,k)=>n+(+k)*pl[k],0);
 const plMult=(x,s)=>barLike(x)?2:((x.single||(s&&s.side))?1:2);
 const plBase=(e,x)=>barLike(x)?(e.bar!=null?e.bar:(x.bar!=null?x.bar:(unit()==='kg'?20:45))):(e.start!=null?e.start:(x.start||0));
@@ -1052,7 +1060,7 @@ function trayHTML(e,ei,si,x){
  const lab=v=>(bl&&v===(u==='kg'?10:25))?`EZ ${v} ${u}`:`${v} ${u}`;
  const nm=bl?'bar':'start',per=bl?'side':'arm';
  const at=`data-ei="${ei}" data-si="${si}"`;
- let nth=0;for(let k=0;k<=si;k++)if(!e.sets[k].t)nth++;
+ const nth=setNums(e.sets)[si];
  return `<div class="tray"><div class="row sp" style="margin:0 0 8px"><b style="font-size:13px">Set ${s.t||nth}${s.side||''}, ${bl?'plates per side':((x.single||s.side)?(isLeg(x)?'plates on this leg':'plates on this arm'):(isLeg(x)?'plates on each leg':'plates on each arm'))}</b><div class="row" style="gap:6px"><span class="lbl">${bl?'Bar':'Start'}</span><select class="trsel" data-f="trbase" data-ei="${ei}">${opts.map(v=>`<option value="${v}" ${v===base?'selected':''}>${esc(lab(v))}</option>`).join('')}${opts.includes(base)?'':`<option value="${base}" selected>${base} ${u}</option>`}</select></div></div>
  ${plateViz(x,s,cnt,P,vh)}
  <div class="trp">${P.map((p,i)=>`<button class="pl" style="width:${dia(i)}px;height:${dia(i)}px" data-a="plate" ${at} data-p="${p}" aria-label="Add ${p} ${u} plate">${p}${cnt[p]?`<b data-a="plate-rm" ${at} data-p="${p}">${cnt[p]}</b>`:''}</button>`).join('')}</div>
@@ -1114,8 +1122,9 @@ function vEntry(w,e,ei){
   const pm=!!x.pm&&plateOk(x,eb);
   let n=0;
   const hd=`<div class="sethead" style="grid-template-columns:${cols(x.type)}"><span>SET</span><span>PREVIOUS</span>${T.a?`<span>${(T.a==='WEIGHT'||T.a==='+WEIGHT')?T.a+' ('+unit().toUpperCase()+')':T.a}</span>`:''}<span>${T.b}</span>${rirFor(x.type)?'<span>RIR</span>':''}<span></span></div>`;
+  const nums=setNums(e.sets);
   const rows=e.sets.map((s,si)=>{
-   if(!s.t)n++;const lab=s.t||(n+(s.side||'')),p=prev[si];
+   const lab=s.t||(nums[si]+(s.side||'')),p=prev[si];
    const here=pm&&trayAt&&trayAt.ei===ei&&trayAt.si===si;
    const wcell=T.a?((pm&&!s.kb)?`<button class="wfld ${here?'sel':''}" data-a="tray" data-ei="${ei}" data-si="${si}">${s.a!==''&&s.a!=null?esc(s.a):'–'}</button>`:`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="a" value="${esc(s.a)}">`):'';
    return `${here?trayHTML(e,ei,si,x):''}<div class="swrap"><button class="sdelb" data-a="sdel" data-ei="${ei}" data-si="${si}" aria-label="Delete set">Delete</button><div class="setrow ${s.done?'done':''}" style="grid-template-columns:${cols(x.type)}">
@@ -1751,6 +1760,7 @@ let drag=null;
  let sw=null;const OPEN=-84;
  const closeAll=except=>document.querySelectorAll('.swrap.open').forEach(w=>{if(w!==except){w.classList.remove('open','peek');const r=w.querySelector('.setrow');if(r)r.style.transform=''}});
  document.addEventListener('touchstart',e=>{
+  if(e.target.closest&&e.target.closest('.sdelb')){sw=null;return}
   const row=e.target.closest&&e.target.closest('.swrap .setrow');
   if(!row){closeAll();sw=null;return}
   const wrap=row.parentNode;closeAll(wrap);
