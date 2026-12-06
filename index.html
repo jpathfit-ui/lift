@@ -703,6 +703,35 @@ const unit=()=>S.settings.unit;
 const isMachine=x=>!!x.machine;
 const brandOf=x=>isMachine(x)?((x.brand&&x.brand!=='Any')?x.brand:MBRANDS[0]):'Any';
 const entryBrand=e=>e.brand||'Any';
+// ---- a machine plus a brand is its own exercise, e.g. "Leg Extension (Machine) - Life Fitness"
+const brandable=x=>!!x&&isMachine(x)&&!x.fixed&&x.type!=='dist';
+function brandedName(x,b){const m=x.name.match(/^(.*?)(\s–\s*Single (?:Arm|Leg))$/i);return m?`${m[1]} - ${b}${m[2]}`:`${x.name} - ${b}`}
+function findBranded(x,b){
+ if(!brandable(x)||!b||b==='Any')return null;
+ const nm=brandedName(x,b).toLowerCase();
+ return S.exercises.find(y=>y.fixed&&y.brand===b&&((y.base===x.id&&!!y.single===!!x.single)||y.name.toLowerCase()===nm))||null;
+}
+function brandedEx(x,b){
+ if(!brandable(x)||!b||b==='Any')return x;
+ let bx=findBranded(x,b);if(bx)return bx;
+ bx=JSON.parse(JSON.stringify(x));bx.id=uid();bx.name=brandedName(x,b);bx.fixed=true;bx.brand=b;bx.base=x.id;
+ bx.settings={[b]:JSON.parse(JSON.stringify(getSettings(x,b)))};
+ if(x.single&&x.parent){const p=S.exercises.find(y=>y.id===x.parent);if(p)bx.parent=brandedEx(p,b).id}
+ S.exercises.push(bx);return bx;
+}
+// Entries on a plain machine that have a brand move to the branded exercise. fromSession copies the settings you just edited.
+function brandifyEntries(entries,fromSession){
+ entries.forEach(e=>{
+  const x=S.exercises.find(y=>y.id===e.ex),b=entryBrand(e);
+  if(!brandable(x)||b==='Any')return;
+  const bx=brandedEx(x,b);if(!bx||bx===x)return;
+  if(fromSession&&x.settings&&x.settings[b]){bx.settings=bx.settings||{};bx.settings[b]=JSON.parse(JSON.stringify(x.settings[b]))}
+  e.ex=bx.id;
+ });
+}
+// Keep the plain machine's settings view in step with the branded exercise before you use it
+function seedFromBranded(x,b){const bx=findBranded(x,b);if(bx&&bx.settings&&bx.settings[b]){x.settings=x.settings||{};x.settings[b]=JSON.parse(JSON.stringify(bx.settings[b]))}}
+function resolveBr(exId,b){const x=S.exercises.find(y=>y.id===exId),bx=findBranded(x,b);return bx?bx.id:exId}
 const ekey=e=>e.ex+'|'+entryBrand(e);
 const valid=s=>s.t!=='W';
 function catOf(x){
@@ -773,11 +802,11 @@ function setScore(t,s){
  return num(s.a);
 }
 function lastPerformance(exId,brand){
- brand=brand||'Any';
+ brand=brand||'Any';exId=resolveBr(exId,brand);
  for(let i=S.workouts.length-1;i>=0;i--){const e=S.workouts[i].entries.find(x=>x.ex===exId&&entryBrand(x)===brand&&x.sets.some(s=>s.done));if(e)return e.sets.filter(s=>s.done)}
  return null;
 }
-function bestEver(exId,brand){brand=brand||'Any';let b=0;const t=ex(exId).type;S.workouts.forEach(w=>w.entries.forEach(e=>{if(e.ex===exId&&entryBrand(e)===brand)e.sets.forEach(s=>{if(s.done&&valid(s))b=Math.max(b,setScore(t,s))})}));return b}
+function bestEver(exId,brand){brand=brand||'Any';exId=resolveBr(exId,brand);let b=0;const t=ex(exId).type;S.workouts.forEach(w=>w.entries.forEach(e=>{if(e.ex===exId&&entryBrand(e)===brand)e.sets.forEach(s=>{if(s.done&&valid(s))b=Math.max(b,setScore(t,s))})}));return b}
 function bestSet(x,sets){const ss=sets.filter(s=>s.done&&valid(s));if(!ss.length)return null;let b=ss[0];ss.forEach(s=>{if(setScore(x.type,s)>setScore(x.type,b))b=s});return b}
 function lastText(x){
  for(let i=S.workouts.length-1;i>=0;i--){const e=S.workouts[i].entries.find(e=>e.ex===x.id&&e.sets.some(s=>s.done&&valid(s)));if(e){const b=bestSet(x,e.sets);return b?compact(x.type,b):''}}
@@ -824,7 +853,8 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:36,title:'Left And Right Sets Pair Up',notes:[
+const RELEASE={v:37,title:'Each Machine Brand Is Its Own Exercise',notes:[
+ ['Machine Brands Get Their Own Exercise','Log a machine with a brand and Lift adds it to the library, like Leg Extension (Machine) - Life Fitness. Its history, records and settings are kept for that machine. Past logs moved over too.'],
  ['Paired Set Numbers','A left and right set now share a number: 1L, 1R, 2L, 2R.'],
  ['Swipe To Delete Fixed','Tapping Delete after a swipe now deletes the set instead of checking the one under your finger.'],
  ['Legs Say Legs','Leg exercises now say Both Legs, Single Leg and plates on each leg instead of arms.'],
@@ -868,6 +898,7 @@ function newEntry(exId,n=3,target,brand,ss,opt){
  const sets=cardio?Array.from({length:cn},()=>mk('')):[...Array.from({length:opt.warm||0},()=>mk('W')),...Array.from({length:n},()=>mk('')),...Array.from({length:opt.drops||0},()=>mk('D'))];
  const en={ex:exId,brand:brand||brandOf(x),target:target||'',ss:ss||'',sets};
  if(isCable(x)&&x.handle)en.handle=x.handle;
+ if(brandable(x))seedFromBranded(x,entryBrand(en));
  en.cs=getSettings(x,entryBrand(en)).some(r=>r.v);
  if(cardio){en.metric=x.metric||'km';en.interval=cn>1}
  if(x.single)sets.forEach((st,i)=>{st.side=i%2?'R':'L'});
@@ -898,6 +929,7 @@ function commitFinish(){
  w.end=Date.now();w.name=titleCase(w.name||'Workout');{const d=new Date(w.start),p2=n=>String(n).padStart(2,'0');w.date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;w.time=`${p2(d.getHours())}:${p2(d.getMinutes())}`}
  const prs=[];w.entries.forEach(e=>{const t=ex(e.ex).type,b=bestEver(e.ex,entryBrand(e));const m=Math.max(...e.sets.filter(valid).map(s=>setScore(t,s)),0);if(m>b&&b>0)prs.push(ex(e.ex).name)});
  w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&isMachine(x)&&!x.fixed)x.brand=entryBrand(e);if(x&&isCable(x))x.handle=e.handle||''});
+ brandifyEntries(w.entries,true);
  S.workouts.push(w);if(syncOn())S.sync.pending.push(w.id);S.active=null;wkOpen=false;save();stopRest();clearInterval(elapsedTimer);
  closeModal();renderAll();
  showDone(w,prs);
@@ -1000,6 +1032,7 @@ function pretty(name,b){
 }
 function titleParts(x,b){
  let nm=x.name.replace(/\s*–\s*Single (Arm|Leg)\s*$/i,'');
+ if(x.fixed&&x.brand){const sfx=' - '+x.brand;if(nm.endsWith(sfx))nm=nm.slice(0,-sfx.length)}
  const tags=[];nm=nm.replace(/\s*\(([^)]*)\)/g,(m,t)=>{tags.push(t.trim());return ''}).trim();
  const out=[];
  if(x.single)out.push(isLeg(x)?'Single Leg':'Single Arm');
@@ -1570,6 +1603,12 @@ function migrate(){
  }
  const fix=e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&isMachine(x)&&(!e.brand||e.brand==='Any'))e.brand=brandOf(x)};
  S.workouts.forEach(w=>{w.name=titleCase(w.name||'Workout');w.entries.forEach(fix)});
+ if(!S.mig6){
+  // machine + brand becomes its own exercise, for past logs and templates too
+  S.workouts.forEach(w=>brandifyEntries(w.entries));
+  S.routines.forEach(r=>r.items.forEach(i=>{const x=S.exercises.find(y=>y.id===i.ex);if(brandable(x)&&i.brand&&i.brand!=='Any'){const bx=brandedEx(x,i.brand);if(bx)i.ex=bx.id}}));
+  S.mig6=1;
+ }
  if(S.active){S.active.name=titleCase(S.active.name||'Workout');S.active.entries.forEach(fix)}
  S.routines.forEach(r=>{r.name=titleCase(r.name)});
  save();
@@ -1743,8 +1782,8 @@ document.addEventListener('change',e=>{
  else if(f==='exbrand'){$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
  else if(f==='machtoggle'){$('#xbwrap').style.display=t.checked?'block':'none'}
  else if(f==='handle'){const ei=+t.dataset.ei,en=S.active.entries[ei];if(t.value==='__other'){openHandleModal(ei);return}en.handle=t.value;save();renderSheet()}
- else if(f==='brand'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);const nb=pickBrand(t.value);en.brand=nb;if(x){x.brand=nb;en.cs=getSettings(x,nb).some(r=>r.v)}save();renderSheet()}
- else if(f==='line'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.brand=t.value;if(x){x.brand=t.value;en.cs=getSettings(x,t.value).some(r=>r.v)}save();renderSheet()}
+ else if(f==='brand'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);const nb=pickBrand(t.value);en.brand=nb;if(x){x.brand=nb;seedFromBranded(x,nb);en.cs=getSettings(x,nb).some(r=>r.v)}save();renderSheet()}
+ else if(f==='line'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.brand=t.value;if(x){x.brand=t.value;seedFromBranded(x,t.value);en.cs=getSettings(x,t.value).some(r=>r.v)}save();renderSheet()}
  else if(f==='xbody'){xf.body=t.value;renderXList()}
  else if(f==='xcat'){xf.cat=t.value;renderXList()}
  else if(f==='pbody'){pick.body=t.value;pkList()}
