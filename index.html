@@ -430,7 +430,9 @@ const TYPES={wr:{n:'Weight × Reps',a:'WEIGHT',b:'REPS'},bw:{n:'Bodyweight (+ Ad
 const ARS=['Arsenal M-1','Arsenal Reloaded','Arsenal FORGE-X'];
 const ARSL={'Arsenal M-1':'M-1 (Pin Loaded)','Arsenal Reloaded':'Reloaded (Plate Loaded)','Arsenal FORGE-X':'FORGE-X (Plate Loaded)'};
 const MBRANDS=['Life Fitness','Precor','Matrix','Hoist','Prime',...ARS,'Hammer Strength MTS','Hammer Strength Plate Loaded'];
-const PLATE_BRANDS=['Hammer Strength Plate Loaded','Arsenal Reloaded','Arsenal FORGE-X'];
+const PLATE_BRANDS=['Hammer Strength Plate Loaded','Hammer Strength MTS','Arsenal Reloaded','Arsenal FORGE-X'];
+// Machines that are plate loaded whatever brand is picked
+const PLATE_NAMES=/belt squat/i;
 const isArs=b=>ARS.includes(b);
 // Brand picker is two steps for Arsenal: pick Arsenal Strength, then pick the line
 const brandOpts=cur=>{let d=false;return MBRANDS.map(b=>{if(isArs(b)){if(d)return '';d=true;return `<option value="Arsenal" ${isArs(cur)?'selected':''}>Arsenal Strength</option>`}return `<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`}).join('')};
@@ -817,7 +819,9 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:31,title:'Swipe To Delete, Cable Settings And More',notes:[
+const RELEASE={v:32,title:'Plates For More Machines',notes:[
+ ['Plates On Hammer Strength','Hammer Strength plate loaded and MTS machines now have the Weight or Plates switch.'],
+ ['Plates On Belt Squat','Belt Squat always has the Weight or Plates switch. Set the Start weight for the empty machine.'],
  ['Reps After A Reset','Tap the + next to the check to add reps you did after stopping. They show as a badge and add to the set total.'],
  ['Bilateral Or Unilateral Sets','Tap a set number to make just that set both sides, left or right.'],
  ['Cable Handles And Settings','Pick the handle on cable exercises. Pin Position, Pulley Height and Bench Angle are ready to fill in.'],
@@ -1021,7 +1025,7 @@ function cardioBlock(e,ei,prev){
 }
 // ---- plate mode helpers
 const PLATES={lb:[45,35,25,10,5,2.5],kg:[25,20,15,10,5,2.5,1.25]},BARS={lb:[45,35,25,15],kg:[20,15,10]};
-const isPlateLoaded=(x,b)=>isMachine(x)&&PLATE_BRANDS.includes(b);
+const isPlateLoaded=(x,b)=>isMachine(x)&&(PLATE_BRANDS.includes(b)||PLATE_NAMES.test(x.name||''));
 const barLike=x=>x.type==='wr'&&!isMachine(x)&&catOf(x)==='Barbell';
 const plateOk=(x,b)=>x.type==='wr'&&(barLike(x)||isPlateLoaded(x,b));
 const singleOk=x=>x.type==='wr'&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
