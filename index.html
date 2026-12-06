@@ -819,7 +819,8 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:32,title:'Plates For More Machines',notes:[
+const RELEASE={v:33,title:'Easier Weight And Reps Entry',notes:[
+ ['Tap And Type','Tap a weight or reps box and it clears so you can just type. Leave it empty and the old number comes back.'],
  ['Plates On Hammer Strength','Hammer Strength plate loaded and MTS machines now have the Weight or Plates switch.'],
  ['Plates On Belt Squat','Belt Squat always has the Weight or Plates switch. Set the Start weight for the empty machine.'],
  ['Reps After A Reset','Tap the + next to the check to add reps you did after stopping. They show as a badge and add to the set total.'],
@@ -1704,6 +1705,10 @@ document.addEventListener('click',e=>{
   case 'do-import':try{const j=JSON.parse($('#ta').value);if(!j.exercises||!j.workouts)throw 0;S=j;S.settings=S.settings||{};S.settings.unit=S.settings.unit||'lb';S.settings.rest=S.settings.rest||90;S.settings.theme=S.settings.theme||'light';migrate();closeModal();toast('Imported');renderAll()}catch(_){toast('Not a valid backup')}break;
  }
 });
+// Weight and reps clear when tapped so you can just type. Left empty, the old value comes back.
+const clearOnTap=t=>t&&t.tagName==='INPUT'&&t.dataset.f==='set'&&(t.dataset.k==='a'||t.dataset.k==='b');
+document.addEventListener('focusin',e=>{const t=e.target;if(!clearOnTap(t)||t.value==='')return;t.dataset.keep=t.value;t.value=''});
+document.addEventListener('focusout',e=>{const t=e.target;if(!clearOnTap(t)||t.dataset.keep===undefined)return;const k=t.dataset.keep;delete t.dataset.keep;if(t.value==='')t.value=k;const en=S.active&&S.active.entries[+t.dataset.ei],st=en&&en.sets[+t.dataset.si];if(st&&String(st[t.dataset.k])!==t.value){st[t.dataset.k]=t.value;save()}});
 document.addEventListener('input',e=>{
  const t=e.target,f=t.dataset.f;if(!f)return;
  if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];s[t.dataset.k]=t.value;if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save()}
