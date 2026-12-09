@@ -853,7 +853,9 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:37,title:'Each Machine Brand Is Its Own Exercise',notes:[
+const RELEASE={v:38,title:'Tap A Past Workout To Redo It',notes:[
+ ['Tap To Redo','Tap a workout in History to see every set and start it again. The arrow still opens the sets in place.'],
+ ['Working Sets Counted','History and the finish summary now count working sets and note warm-ups separately, like 5 × Belt Squat + 2 warm-up.'],
  ['Machine Brands Get Their Own Exercise','Log a machine with a brand and Lift adds it to the library, like Leg Extension (Machine) - Life Fitness. Its history, records and settings are kept for that machine. Past logs moved over too.'],
  ['Paired Set Numbers','A left and right set now share a number: 1L, 1R, 2L, 2R.'],
  ['Swipe To Delete Fixed','Tapping Delete after a swipe now deletes the set instead of checking the one under your finger.'],
@@ -879,6 +881,16 @@ function vStart(){
  ${w?`<button class="pri big" data-a="open-wk">Resume Workout</button>`:`<button class="pri big" data-a="start-empty">Start an Empty Workout</button>`}
  <div class="row sp" style="margin-top:28px"><h2>Templates</h2><div class="row"><button class="lb" data-a="import-routines">Import</button><button class="lb" data-a="new-routine">+ Template</button></div></div>
  ${tplFilterHTML()}`;
+}
+const setCnt=e=>{const wu=e.sets.filter(s=>s.t==='W').length;return {wu,work:e.sets.length-wu}};
+const wuNote=e=>{const c=setCnt(e);return c.wu?` <span class="mut">+ ${c.wu} warm-up</span>`:''};
+const setLines=(e,x)=>{const nums=setNums(e.sets);return e.sets.map((s,i)=>`<div class="mut sm">${s.t||(nums[i]+(s.side||''))}. ${setLabel(x.type,s)}${s.r!==undefined&&s.r!==''?' · '+esc(s.r)+' RIR':''}</div>`).join('')};
+function histPreview(id){
+ const w=S.workouts.find(w=>w.id===id);if(!w)return;
+ modal(`<div style="font-size:20px;font-weight:800">${esc(w.name)}</div><div class="mut" style="margin-bottom:6px">${fmtD(w.start)}</div>
+ ${w.entries.map(e=>{const x=ex(e.ex);return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div style="font-weight:600">${esc(x.type==='dist'?x.name:pretty(x.name,entryBrand(e)))}${e.ss?' <span class="pill">Superset</span>':''}${wuNote(e)}</div>${x.type==='dist'?e.sets.map(s=>`<div class="mut sm">${esc(cardioLabel(e,s))}</div>`).join(''):setLines(e,x)}</div>`}).join('')}
+ <button class="pri big" style="margin-top:14px" data-a="repeat" data-id="${w.id}">Start Workout</button>
+ <div class="row" style="margin-top:10px"><button class="grow" data-a="rename-w" data-id="${w.id}">Rename</button><button class="lr grow" data-a="del-workout" data-id="${w.id}">Delete</button></div>`);
 }
 function tplPreview(id){
  const r=S.routines.find(r=>r.id===id);if(!r)return;
@@ -959,7 +971,7 @@ function showDone(w,prs){
  const n=S.workouts.length,u=unit();
  let vol=0;w.entries.forEach(e=>{const t=ex(e.ex).type;if(t==='wr'||t==='bw')e.sets.forEach(s=>{if(valid(s))vol+=num(s.a)*num(s.b)})});
  const dateTxt=new Date(w.start).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
- const rows=w.entries.map(e=>{const x=ex(e.ex),b=bestSet(x,e.sets);return `<span>${e.sets.length} × ${esc(dispName(x,entryBrand(e)))}</span><span>${b?esc(compact(x.type,b)):''}</span>`}).join('');
+ const rows=w.entries.map(e=>{const x=ex(e.ex),b=bestSet(x,e.sets);return `<span>${setCnt(e).work} × ${esc(dispName(x,entryBrand(e)))}${wuNote(e)}</span><span>${b?esc(compact(x.type,b)):''}</span>`}).join('');
  const BP=[[0,48],[48,48],[96,48],[24,24],[72,24],[48,0]],BC=['#b3452e','#a23b29','#bd5237','#9b3726','#b84a31','#a8402b','#b04630','#a53d2a'],BR=[-12,9,-7,11,-10,7];
  const rnd=(a,b)=>a+Math.random()*(b-a);
  const dust=BP.map((b,i)=>{const dl=(.2+i*.16+.33).toFixed(2),puffs=Array.from({length:7},(_,k)=>{const sd=k%2?1:-1,w=9+Math.random()*9;return `<b style="width:${w}px;height:${w}px;--dx:${sd*(8+Math.random()*24)}px;--dy:${-(2+Math.random()*12)}px;--sc:${(1.4+Math.random()*1.2).toFixed(2)};--d:${(+dl+Math.random()*.06).toFixed(2)}s;left:${sd*(17+Math.random()*9)}px;top:${-Math.random()*4}px"></b>`}).join('');
@@ -1254,10 +1266,10 @@ function vHistory(){
  const ws=[...S.workouts].reverse();
  return `<h1>History</h1>${ws.length?ws.map(w=>{
   const open=histOpen===w.id;
-  return `<div class="hcard"><div data-a="hist-toggle" data-id="${w.id}" style="cursor:pointer"><div style="font-size:18px;font-weight:800">${esc(w.name)}</div><div class="mut">${fmtD(w.start)} · ${fmtT((w.end-w.start)/1000)}${w.tpl?` · ${esc(w.tpl)}`:''}${syncOn()?(w.synced?' · In Sheet':' · Not Sent'):''}</div></div>
-  ${open?`<div style="margin-top:10px">${w.entries.map(e=>{const x=ex(e.ex);return `<div style="margin:10px 0"><b>${esc(x.type==='dist'?x.name:pretty(x.name,entryBrand(e)))}</b>${e.sets.map((s,i)=>`<div class="mut sm">${s.t||i+1}. ${setLabel(x.type,s)}${s.r!==undefined&&s.r!==''?' · '+esc(s.r)+' RIR':''}</div>`).join('')}</div>`}).join('')}
+  return `<div class="hcard"><div class="row" style="align-items:flex-start"><div class="grow" data-a="hist-open" data-id="${w.id}" style="cursor:pointer;min-width:0"><div style="font-size:18px;font-weight:800">${esc(w.name)}</div><div class="mut">${fmtD(w.start)} · ${fmtT((w.end-w.start)/1000)}${w.tpl?` · ${esc(w.tpl)}`:''}${syncOn()?(w.synced?' · In Sheet':' · Not Sent'):''}</div></div><button class="chev-btn ${open?'up':''}" data-a="hist-toggle" data-id="${w.id}" aria-label="Show or hide sets">${IC.cd}</button></div>
+  ${open?`<div style="margin-top:10px">${w.entries.map(e=>{const x=ex(e.ex);return `<div style="margin:10px 0"><b>${esc(x.type==='dist'?x.name:pretty(x.name,entryBrand(e)))}</b>${e.sets.map((s,i)=>`<div class="mut sm">${s.t||(setNums(e.sets)[i]+(s.side||''))}. ${setLabel(x.type,s)}${s.r!==undefined&&s.r!==''?' · '+esc(s.r)+' RIR':''}</div>`).join('')}</div>`}).join('')}
   <div class="row" style="margin-top:12px"><button class="lb grow" data-a="repeat" data-id="${w.id}">Repeat</button><button class="grow" data-a="rename-w" data-id="${w.id}">Rename</button><button class="lr" data-a="del-workout" data-id="${w.id}">Delete</button></div></div>`
-  :`<div style="margin-top:8px">${w.entries.map(e=>{const x=ex(e.ex),b=bestSet(x,e.sets);return `<div class="row sp sm" style="padding:2px 0"><span>${e.sets.length} × ${esc(x.type==='dist'?x.name:pretty(x.name,entryBrand(e)))}</span><span class="mut">${x.type==='dist'?esc(cardioLabel(e,e.sets[0])):(b?esc(compact(x.type,b)):'')}</span></div>`}).join('')}</div>`}</div>`}).join(''):'<p class="mut">Finished workouts show up here.</p>'}`;
+  :`<div style="margin-top:8px">${w.entries.map(e=>{const x=ex(e.ex),b=bestSet(x,e.sets);return `<div class="row sp sm" style="padding:2px 0"><span>${setCnt(e).work} × ${esc(x.type==='dist'?x.name:pretty(x.name,entryBrand(e)))}${wuNote(e)}</span><span class="mut">${x.type==='dist'?esc(cardioLabel(e,e.sets[0])):(b?esc(compact(x.type,b)):'')}</span></div>`}).join('')}</div>`}</div>`}).join(''):'<p class="mut">Finished workouts show up here.</p>'}`;
 }
 
 // ================= profile =================
@@ -1716,8 +1728,9 @@ document.addEventListener('click',e=>{
   case 'r-del':S.routines=S.routines.filter(r=>r.id!==rEdit.id);save();closeModal();renderAll();break;
   case 'save-as-routine':{const h=S.workouts.find(x=>x.id===d.id);const map={};S.routines.push({id:uid(),name:h.name,items:h.entries.map(e=>{let g='';if(e.ss){map[e.ss]=map[e.ss]||uid();g=map[e.ss]}return {ex:e.ex,sets:e.sets.filter(s=>!s.t).length||e.sets.length,brand:entryBrand(e),ss:g,warm:e.sets.filter(s=>s.t==='W').length,drops:e.sets.filter(s=>s.t==='D').length}})});save();toast('Template saved');closeModal();closeDone();renderAll();break}
   // history
+  case 'hist-open':histPreview(d.id);break;
   case 'hist-toggle':histOpen=histOpen===d.id?null:d.id;renderMain();break;
-  case 'repeat':{if(S.active){toast('Finish your current workout first');break}const h=S.workouts.find(x=>x.id===d.id);const map={};tab='workout';startWorkout(h.name,h.entries.map(e=>{let g='';if(e.ss){map[e.ss]=map[e.ss]||uid();g=map[e.ss]}return {ex:e.ex,sets:e.sets.filter(s=>!s.t).length||e.sets.length,brand:entryBrand(e),ss:g,warm:e.sets.filter(s=>s.t==='W').length,drops:e.sets.filter(s=>s.t==='D').length}}),h.tpl||'');break}
+  case 'repeat':{if(S.active){closeModal();toast('Finish your current workout first');break}closeModal();const h=S.workouts.find(x=>x.id===d.id);const map={};tab='workout';startWorkout(h.name,h.entries.map(e=>{let g='';if(e.ss){map[e.ss]=map[e.ss]||uid();g=map[e.ss]}return {ex:e.ex,sets:e.sets.filter(s=>!s.t).length||e.sets.length,brand:entryBrand(e),ss:g,warm:e.sets.filter(s=>s.t==='W').length,drops:e.sets.filter(s=>s.t==='D').length}}),h.tpl||'');break}
   case 'rename-w':{const h=S.workouts.find(x=>x.id===d.id);modal(`<h3>Rename Workout</h3><input id="rnw" value="${esc(h.name)}" autocapitalize="words"><div class="row" style="margin-top:12px"><button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="rename-w-yes" data-id="${d.id}">Save</button></div>`);break}
   case 'rename-w-yes':{const h=S.workouts.find(x=>x.id===d.id);h.name=titleCase($('#rnw').value.trim()||h.name);save();closeModal();renderAll();break}
   case 'del-workout':modal(`<h3>Delete this workout?</h3><div class="row"><button class="grow" data-a="close">Cancel</button><button class="grow lr" data-a="del-workout-yes" data-id="${d.id}">Delete</button></div>`);break;
