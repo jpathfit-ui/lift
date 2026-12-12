@@ -452,15 +452,18 @@ const TYPES={wr:{n:'Weight × Reps',a:'WEIGHT',b:'REPS'},bw:{n:'Bodyweight (+ Ad
 const ARS=['Arsenal M-1','Arsenal Reloaded','Arsenal FORGE-X'];
 const ARSL={'Arsenal M-1':'M-1 (Pin Loaded)','Arsenal Reloaded':'Reloaded (Plate Loaded)','Arsenal FORGE-X':'FORGE-X (Plate Loaded)'};
 const MBRANDS=['Life Fitness','Precor','Matrix','Hoist','Prime',...ARS,'Hammer Strength MTS','Hammer Strength Plate Loaded'];
+// Smith machines have their own brand list and category
+const SMITH_BRANDS=['Life Fitness','Hammer Strength','Precor','Matrix','Hoist','Prime','Atlantis','Nautilus','Cybex','Technogym','Body-Solid','Rogue','Arsenal Strength'];
+const isSmith=x=>!!x&&(x.cat==='Smith Machine'||/\(smith machine\)/i.test(x.name||''));
 const PLATE_BRANDS=['Hammer Strength Plate Loaded','Hammer Strength MTS','Arsenal Reloaded','Arsenal FORGE-X'];
 // Machines that are plate loaded whatever brand is picked
 const PLATE_NAMES=/belt squat/i;
 const isArs=b=>ARS.includes(b);
 // Brand picker is two steps for Arsenal: pick Arsenal Strength, then pick the line
-const brandOpts=cur=>{let d=false;return MBRANDS.map(b=>{if(isArs(b)){if(d)return '';d=true;return `<option value="Arsenal" ${isArs(cur)?'selected':''}>Arsenal Strength</option>`}return `<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`}).join('')};
+const brandOpts=(cur,smith)=>{if(smith){const l=SMITH_BRANDS.slice();if(cur&&cur!=='Any'&&!l.includes(cur))l.unshift(cur);return l.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`).join('')}let d=false;return MBRANDS.map(b=>{if(isArs(b)){if(d)return '';d=true;return `<option value="Arsenal" ${isArs(cur)?'selected':''}>Arsenal Strength</option>`}return `<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`}).join('')};
 const lineOpts=cur=>ARS.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(ARSL[b])}</option>`).join('');
 const pickBrand=v=>v==='Arsenal'?ARS[0]:v;
-const CATS=['Barbell','Dumbbell','Machine','Cable','Bodyweight','Reps Only','Duration','Cardio','Other'];
+const CATS=['Barbell','Dumbbell','Machine','Smith Machine','Cable','Bodyweight','Reps Only','Duration','Cardio','Other'];
 // ---- body parts: parent groups with specific muscles under them
 const BODY=[['Chest',[]],['Back',['Lats','Upper Back','Lower Back','Traps']],['Shoulders',['Front Delts','Side Delts','Rear Delts']],['Arms',['Biceps','Triceps','Forearms']],['Legs',['Quads','Hamstrings','Glutes','Calves','Adductors','Abductors']],['Core',['Abs','Obliques']],['Full Body',[]],['Cardio',[]]];
 const BODY_ALL=BODY.flatMap(g=>[g[0],...g[1]]);
@@ -723,7 +726,7 @@ const unit=()=>S.settings.unit;
 
 // ================= machine / settings helpers =================
 const isMachine=x=>!!x.machine;
-const brandOf=x=>isMachine(x)?((x.brand&&x.brand!=='Any')?x.brand:MBRANDS[0]):'Any';
+const brandOf=x=>isMachine(x)?((x.brand&&x.brand!=='Any')?x.brand:(isSmith(x)?SMITH_BRANDS[0]:MBRANDS[0])):'Any';
 const entryBrand=e=>e.brand||'Any';
 // ---- a machine plus a brand is its own exercise, e.g. "Leg Extension (Machine) - Life Fitness"
 const brandable=x=>!!x&&isMachine(x)&&!x.fixed&&x.type!=='dist';
@@ -758,6 +761,7 @@ const ekey=e=>e.ex+'|'+entryBrand(e);
 const valid=s=>s.t!=='W';
 function catOf(x){
  if(x.type==='dist')return 'Cardio';
+ if(isSmith(x))return 'Smith Machine';
  if(isMachine(x))return 'Machine';
  if(x.cat&&x.type==='wr')return x.cat;
  if(x.type==='time')return 'Duration';if(x.type==='bw')return 'Bodyweight';if(x.type==='reps')return 'Reps Only';
@@ -766,7 +770,7 @@ function catOf(x){
  return 'Other';
 }
 const cableX=x=>x.type==='wr'&&!isMachine(x)&&catOf(x)==='Cable';
-const defaultSettings=x=>(isMachine(x)&&x.type!=='dist')?[{k:'Pin Position',v:''},{k:'Seat Height',v:''}]:cableX(x)?[{k:'Pin Position',v:''},{k:'Pulley Height',v:''},{k:'Bench Angle',v:''}]:[];
+const defaultSettings=x=>(isMachine(x)&&x.type!=='dist')?(isSmith(x)?[{k:'Bench Position',v:''},{k:'Safety Stop Height',v:''}]:[{k:'Pin Position',v:''},{k:'Seat Height',v:''}]):cableX(x)?[{k:'Pin Position',v:''},{k:'Pulley Height',v:''},{k:'Bench Angle',v:''}]:[];
 function getSettings(x,b){
  x.settings=x.settings||{};
  if(!x.settings[b]){const old=(x.notes||{})[b];x.settings[b]=defaultSettings(x);if(old)x.settings[b].push({k:'Notes',v:old})}
@@ -876,7 +880,8 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:39,title:'Workout Types And Block Progress',notes:[
+const RELEASE={v:40,title:'Smith Machine Category And Brands',notes:[
+ ['Smith Machine Is Its Own Category','Smith machine exercises now have their own category and brand list, including Atlantis, Nautilus, Life Fitness and more. Pick the category or write (Smith Machine) in the name when you create one.'],
  ['Workout Types','Pick a type on your workout, like Upper Body or Push, and a Focus when one fits. Templates remember it, and Lift suggests one from the muscles you trained.'],
  ['Block Progress','Set a start date in Program Options and the finish screen shows Workout 4/10 for your block. Repeat a day and the top brick turns gold.'],
  ['Cardio On The Finish Screen','Cardio you log in a workout shows as a small chip under your progress.'],
@@ -1267,7 +1272,7 @@ function vEntry(w,e,ei){
  if(e.col)return `${wrapA}${head0}<div class="sm mut esum" data-a="ecol" data-ei="${ei}">${esc(entrySummary(x,e))}</div></div>`;
  const rowsS=getSettings(x,eb),expd=e.sx===true;
  const shown=expd?rowsS:rowsS.slice(0,2);
- const brandHdr=isMachine(x)?(x.fixed?`<span class="sm" style="flex:1;min-width:0"><b>${esc(x.brand)}</b></span>`:`<select class="bsel2" data-f="brand" data-ei="${ei}">${brandOpts(eb)}</select>`):'<span style="flex:1"></span>';
+ const brandHdr=isMachine(x)?(x.fixed?`<span class="sm" style="flex:1;min-width:0"><b>${esc(x.brand)}</b></span>`:`<select class="bsel2" data-f="brand" data-ei="${ei}">${brandOpts(eb,isSmith(x))}</select>`):'<span style="flex:1"></span>';
  const sticky=`<div class="sticky"><div class="shead2"><b>${isMachine(x)?'Machine Settings':'Settings'}</b>${brandHdr}<button class="chev-btn ${expd?'up':''}" data-a="scol" data-ei="${ei}" aria-label="Show more settings">${IC.cd}</button></div>${isMachine(x)&&!x.fixed&&isArs(eb)?`<div class="shead3"><span class="sm mut">Arsenal Line</span><select class="bsel2" data-f="line" data-ei="${ei}">${lineOpts(eb)}</select></div>`:''}
   <div class="g2">${shown.map((r,i)=>settingCell(x,eb,r,i,expd)).join('')}${expd?`<button class="addc" data-a="sadd" data-id="${x.id}" data-brand="${esc(eb)}">+ Add Setting</button>`:''}</div></div>`;
  let body;
@@ -1333,22 +1338,22 @@ function vExercises(){
  return `<div class="row sp"><h1>Exercises</h1><button class="lb" data-a="new-ex">+ New</button></div>${filterBar('x',xf)}<div id="xl"></div>`;
 }
 function renderXList(){const el=$('#xl');if(el)el.innerHTML=listHTML(xf,'x',null)}
-const detectCat=n=>{n=String(n||'').toLowerCase();if(/\(\s*machine\s*\)/.test(n))return 'Machine';if(/\(\s*cable\s*\)/.test(n))return 'Cable';if(/\(\s*(barbell|ez bar|trap bar)\s*\)/.test(n))return 'Barbell';if(/\(\s*dumbbell\s*\)/.test(n))return 'Dumbbell';return ''};
+const detectCat=n=>{n=String(n||'').toLowerCase();if(/\(\s*smith machine\s*\)/.test(n))return 'Smith Machine';if(/\(\s*machine\s*\)/.test(n))return 'Machine';if(/\(\s*cable\s*\)/.test(n))return 'Cable';if(/\(\s*(barbell|ez bar|trap bar)\s*\)/.test(n))return 'Barbell';if(/\(\s*dumbbell\s*\)/.test(n))return 'Dumbbell';return ''};
 // Choosing a category (or writing it in the name) switches on its settings: machine brand and settings, or cable handle and settings
-function exSetCat(c){const g=$('#xcg');if(g)g.value=c;const m=$('#xmach');if(m){m.checked=c==='Machine';const b=$('#xbwrap');if(b)b.style.display=m.checked?'block':'none'}}
+function exSetCat(c){const g=$('#xcg');if(g)g.value=c;const m=$('#xmach');if(m){const mc=c==='Machine'||c==='Smith Machine',sm=c==='Smith Machine';m.checked=mc;const b=$('#xbwrap');if(b)b.style.display=mc?'block':'none';const xb=$('#xb');if(xb&&mc){const cur=xb.value==='Arsenal'?ARS[0]:xb.value;xb.innerHTML=brandOpts(sm?(SMITH_BRANDS.includes(cur)?cur:SMITH_BRANDS[0]):(MBRANDS.includes(cur)?cur:MBRANDS[0]),sm);const l=$('#xlwrap');if(l)l.style.display=!sm&&xb.value==='Arsenal'?'block':'none'}}}
 function exForm(e,preName){
  const isNew=!e;e=e||{name:preName||'',type:'wr',muscle:'',machine:false,brand:''};
- if(isNew){const dc=detectCat(e.name);if(dc==='Machine')e.machine=true;else if(dc)e.cat=dc}
- const curCat=e.machine?'Machine':(e.cat||'');
+ if(isNew){const dc=detectCat(e.name);if(dc==='Machine')e.machine=true;else if(dc==='Smith Machine'){e.machine=true;e.cat=dc}else if(dc)e.cat=dc}
+ const curCat=e.machine?(isSmith(e)?'Smith Machine':'Machine'):(e.cat||'');
  modal(`<h3>${isNew?'New':'Edit'} Exercise</h3>
  <label class="sm mut">Name</label><input id="xn" data-f="exname" value="${esc(e.name)}" autocapitalize="words">
  <label class="sm mut">Type</label><select id="xt" style="text-align:left;text-align-last:left;width:100%">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${e.type===k?'selected':''}>${v.n}</option>`).join('')}</select>
  <label class="sm mut">Body Part</label><select id="xm" data-f="exmuscle" style="text-align:left;text-align-last:left;width:100%"><option value="">Choose…</option>${bodyOptions(e.muscle&&BODY_ALL.includes(e.muscle)?e.muscle:(e.muscle?'__other':''))}<option value="__other" ${e.muscle&&!BODY_ALL.includes(e.muscle)?'selected':''}>Other…</option></select>
  <input id="xmo" placeholder="Type Body Part" autocapitalize="words" value="${esc(e.muscle&&!BODY_ALL.includes(e.muscle)?e.muscle:'')}" style="margin-top:6px;display:${e.muscle&&!BODY_ALL.includes(e.muscle)?'block':'none'}">
- ${e.fixed?'':`<label class="sm mut">Category</label><select id="xcg" data-f="excat" style="text-align:left;text-align-last:left;width:100%"><option value="">Auto</option>${['Barbell','Dumbbell','Machine','Cable','Other'].map(c=>`<option ${curCat===c?'selected':''}>${c}</option>`).join('')}</select>`}
+ ${e.fixed?'':`<label class="sm mut">Category</label><select id="xcg" data-f="excat" style="text-align:left;text-align-last:left;width:100%"><option value="">Auto</option>${['Barbell','Dumbbell','Machine','Smith Machine','Cable','Other'].map(c=>`<option ${curCat===c?'selected':''}>${c}</option>`).join('')}</select>`}
  <label class="sm mut">Movement</label><select id="xmv" style="text-align:left;text-align-last:left;width:100%"><option value="">Auto</option><option value="C" ${e.mv==='C'?'selected':''}>Compound</option><option value="I" ${e.mv==='I'?'selected':''}>Isolation</option></select>
  ${e.fixed?`<p class="sm mut">Machine: ${esc(e.brand)}</p>`:`<label class="row" style="margin-top:12px"><input type="checkbox" id="xmach" data-f="machtoggle" ${e.machine?'checked':''}> <span>Machine exercise (choose machine brand)</span></label>
- <div id="xbwrap" style="display:${e.machine?'block':'none'}"><label class="sm mut">Default Machine</label><select id="xb" data-f="exbrand" style="text-align:left;text-align-last:left;width:100%">${brandOpts(brandOf(e))}</select>
+ <div id="xbwrap" style="display:${e.machine?'block':'none'}"><label class="sm mut">Default Machine</label><select id="xb" data-f="exbrand" style="text-align:left;text-align-last:left;width:100%">${brandOpts(brandOf(e),isSmith(e))}</select>
  <div id="xlwrap" style="display:${isArs(brandOf(e))?'block':'none'}"><label class="sm mut">Arsenal Line</label><select id="xl" style="text-align:left;text-align-last:left;width:100%">${lineOpts(isArs(brandOf(e))?brandOf(e):ARS[0])}</select></div></div>`}
  <div class="row" style="margin-top:14px">${isNew?'':`<button class="lr" data-a="del-ex" data-id="${e.id}">Delete</button>`}<button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="save-ex" data-id="${e.id||''}">Save</button></div>`);
 }
@@ -1861,7 +1866,7 @@ document.addEventListener('click',e=>{
   case 'save-ex':{const n=titleCase($('#xn').value.trim());if(!n){toast('Name required');break}
    const mach=$('#xmach'),cg=$('#xcg');const o={name:n,type:$('#xt').value,muscle:titleCase(($('#xm').value==='__other'?$('#xmo').value:$('#xm').value).trim()),mv:$('#xmv').value};
    if(cg)o.cat=cg.value==='Machine'?'':cg.value;
-   if(mach){o.machine=mach.checked||(!!cg&&cg.value==='Machine');o.brand=$('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value}
+   if(mach){o.machine=mach.checked||(!!cg&&(cg.value==='Machine'||cg.value==='Smith Machine'));o.brand=$('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value}
    let id=d.id;if(id)Object.assign(S.exercises.find(x=>x.id===id),o);else{id=uid();S.exercises.push({id,...o})}
    save();closeModal();
    if(pick.on){if(!pick.sel.includes(id))pick.sel.push(id);pkHead();pkList()}else renderAll();break}
@@ -1917,7 +1922,7 @@ document.addEventListener('change',e=>{
   const r=getSettings(x,b)[i];if(r){r.v=t.value;save()}renderSheet()}
  else if(f==='exmuscle'){$('#xmo').style.display=t.value==='__other'?'block':'none'}
  else if(f==='exbrand'){$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
- else if(f==='machtoggle'){$('#xbwrap').style.display=t.checked?'block':'none';const g=$('#xcg');if(g){if(t.checked)g.value='Machine';else if(g.value==='Machine')g.value=''}}
+ else if(f==='machtoggle'){$('#xbwrap').style.display=t.checked?'block':'none';const g=$('#xcg');if(g){if(t.checked){if(g.value!=='Smith Machine')g.value='Machine'}else if(g.value==='Machine'||g.value==='Smith Machine')g.value=''}}
  else if(f==='handle'){const ei=+t.dataset.ei,en=S.active.entries[ei];if(t.value==='__other'){openHandleModal(ei);return}en.handle=t.value;save();renderSheet()}
  else if(f==='brand'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);const nb=pickBrand(t.value);en.brand=nb;if(x){x.brand=nb;seedFromBranded(x,nb);en.cs=getSettings(x,nb).some(r=>r.v)}save();renderSheet()}
  else if(f==='line'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.brand=t.value;if(x){x.brand=t.value;seedFromBranded(x,t.value);en.cs=getSettings(x,t.value).some(r=>r.v)}save();renderSheet()}
