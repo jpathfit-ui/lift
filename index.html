@@ -882,7 +882,9 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:42,title:'Cable Brands',notes:[
+const RELEASE={v:43,title:'Smith Plates',notes:[
+ ['Check Copies The Set Above','Hit the check on a blank set and it copies the set above it: weight, reps and plates. Nothing above, and it uses last time.'],
+ ['Plates On Smith Machine','Smith machines now have the Weight or Plates switch. The bar starts at a typical weight for the brand, like Life Fitness 20 or Hammer Strength 30. Change it from the Bar menu and Lift remembers it for that brand.'],
  ['Cable Brands','Cable exercises now have their own brand list: Matrix, Precor, Life Fitness, Freemotion, Freemotion Dual Cable Cross and more. Pick it on the exercise or at the top of the settings in a workout. Each brand keeps its own history and settings, separate from machine brands.'],
  ['Freemotion','Freemotion is now in the machine brand list.'],
 
@@ -1202,28 +1204,36 @@ function cardioBlock(e,ei,prev){
 const PLATES={lb:[45,35,25,10,5,2.5],kg:[25,20,15,10,5,2.5,1.25]},BARS={lb:[45,35,25,15],kg:[20,15,10]};
 const isPlateLoaded=(x,b)=>isMachine(x)&&(PLATE_BRANDS.includes(b)||PLATE_NAMES.test(x.name||''));
 const barLike=x=>x.type==='wr'&&!isMachine(x)&&catOf(x)==='Barbell';
-const plateOk=(x,b)=>x.type==='wr'&&(barLike(x)||isPlateLoaded(x,b));
-const singleOk=x=>x.type==='wr'&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
+// Smith bar starting weight by brand (lb). Typical figures, models vary, so it can be changed per brand.
+const SMITH_BAR={'Life Fitness':20,'Hammer Strength':30,'Precor':25,'Matrix':25,'Hoist':25,'Atlantis':25,'Nautilus':15,'Cybex':15,'Technogym':20,'Body-Solid':25};
+const SMITH_OPTS={lb:[0,10,15,20,25,30,35,45],kg:[0,5,7.5,10,12.5,15,20]};
+const smithW=x=>x.type==='wr'&&isSmith(x);
+const barish=x=>barLike(x)||smithW(x);
+const smithBrand=(e,x)=>{const b=entryBrand(e);return b&&b!=='Any'?b:(x.brand&&x.brand!=='Any'?x.brand:'Any')};
+const smithDef=b=>{const l=SMITH_BAR[b]||20;return unit()==='kg'?Math.round(l*0.4536*2)/2:l};
+const smithBase=(e,x)=>{const b=smithBrand(e,x);if(e.bar!=null)return e.bar;if(x.bars&&x.bars[b]!=null)return x.bars[b];return smithDef(b)};
+const plateOk=(x,b)=>x.type==='wr'&&(barLike(x)||smithW(x)||isPlateLoaded(x,b));
+const singleOk=x=>x.type==='wr'&&!isSmith(x)&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
 const isLeg=x=>/legs|glutes|quads|hamstrings|calves|adductors|abductors/i.test(x.muscle||'');
 const plSide=pl=>Object.keys(pl||{}).reduce((n,k)=>n+(+k)*pl[k],0);
-const plMult=(x,s)=>barLike(x)?2:((x.single||(s&&s.side))?1:2);
-const plBase=(e,x)=>barLike(x)?(e.bar!=null?e.bar:(x.bar!=null?x.bar:(unit()==='kg'?20:45))):(e.start!=null?e.start:(x.start||0));
+const plMult=(x,s)=>barish(x)?2:((x.single||(s&&s.side))?1:2);
+const plBase=(e,x)=>smithW(x)?smithBase(e,x):barLike(x)?(e.bar!=null?e.bar:(x.bar!=null?x.bar:(unit()==='kg'?20:45))):(e.start!=null?e.start:(x.start||0));
 function plApply(en){const x=ex(en.ex);en.sets.forEach(s=>{if(s.pl&&Object.keys(s.pl).length)s.a=String(Math.round((plBase(en,x)+plMult(x,s)*plSide(s.pl))*100)/100)})}
 let trayAt=null;
 function plateViz(x,s,cnt,P,vh){
  const list=[];P.forEach((p,i)=>{for(let k=0;k<(cnt[p]||0);k++)list.push(i)});
  const w=Math.max(3,Math.min(9,Math.floor(95/Math.max(list.length,1))-2));
  const pcs=dir=>`<div style="display:flex;align-items:center;flex-direction:${dir}">${list.map(i=>`<div style="width:${w}px;height:${vh(i)}px;border-radius:2px;background:#534AB7;margin:0 1px"></div>`).join('')}<div style="width:12px;height:6px;background:#9aa0aa;border-radius:3px"></div></div>`;
- if(barLike(x))return `<div class="vz"><div class="vzs">${pcs('row-reverse')}</div><div class="vzc"></div><div class="vzsh"></div><div class="vzc"></div><div class="vzs r">${pcs('row')}</div></div>`;
+ if(barish(x))return `<div class="vz"><div class="vzs">${pcs('row-reverse')}</div><div class="vzc"></div><div class="vzsh"></div><div class="vzc"></div><div class="vzs r">${pcs('row')}</div></div>`;
  const leg=isLeg(x),lab=(x.single||s.side)?`${s.side==='L'?'Left':'Right'} ${leg?'leg':'arm'} only`:`Both ${leg?'legs':'arms'}, same plates on each`;
  return `<div style="margin:0 0 8px"><div class="sm mut" style="margin:0 0 2px">${lab}</div><div class="arm"><div class="vzsh" style="width:56px"></div><div class="vzc" style="height:20px"></div><div class="vzs r">${pcs('row')}</div></div></div>`;
 }
 function trayHTML(e,ei,si,x){
  const s=e.sets[si],u=unit(),P=PLATES[u],n=P.length,cnt=s.pl||{};
  const dia=i=>Math.round(46-i*(14/(n-1))),vh=i=>Math.round(50-i*(32/(n-1)));
- const bl=barLike(x),base=plBase(e,x),mult=plMult(x,s),side=plSide(cnt),total=Math.round((base+mult*side)*100)/100;
- const opts=bl?BARS[u]:[0,10,20,25,30,40,50];
- const lab=v=>(bl&&v===(u==='kg'?10:25))?`EZ ${v} ${u}`:`${v} ${u}`;
+ const bl=barish(x),base=plBase(e,x),mult=plMult(x,s),side=plSide(cnt),total=Math.round((base+mult*side)*100)/100;
+ const opts=barLike(x)?BARS[u]:smithW(x)?SMITH_OPTS[u]:[0,10,20,25,30,40,50];
+ const lab=v=>(barLike(x)&&v===(u==='kg'?10:25))?`EZ ${v} ${u}`:`${v} ${u}`;
  const nm=bl?'bar':'start',per=bl?'side':'arm';
  const at=`data-ei="${ei}" data-si="${si}"`;
  const nth=setNums(e.sets)[si];
@@ -1834,6 +1844,12 @@ document.addEventListener('click',e=>{
    let jump=null;
    const en=w.entries[+d.ei],s=en.sets[+d.si],prev=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];
    if(!s.done){
+    let up=null;for(let k=+d.si-1;k>=0;k--){const t=en.sets[k];if(t.t==='W'&&s.t!=='W')continue;if(t.b!==''&&t.b!=null){up=t;break}}
+    if(up){
+     if(s.b===''||s.b==null)s.b=up.b;
+     if((s.a===''||s.a==null)&&up.a!==undefined&&up.a!==''){s.a=up.a;if(up.pl&&!(s.pl&&Object.keys(s.pl).length))s.pl=JSON.parse(JSON.stringify(up.pl))}
+     if((s.r===''||s.r==null)&&up.r!==undefined&&up.r!=='')s.r=up.r;
+    }
     if(s.b===''&&prev)s.b=prev.b;if(s.a===''&&prev&&prev.a!==undefined)s.a=prev.a;
     if(s.b===''||s.b==null){toast('Enter a value first');return}
     s.done=true;if(ex(en.ex).type!=='dist')startRest(S.settings.rest);
@@ -1924,7 +1940,7 @@ document.addEventListener('change',e=>{
  else if(f==='wtype'){const w=S.active;if(t.value==='__custom'){modal(`<h3>Custom Type</h3><input id="wt-in" placeholder="Type Name" maxlength="30" autocapitalize="words"><div class="row" style="margin-top:14px"><button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="wt-custom-yes">Add Type</button></div>`);renderSheet();return}w.wt=t.value;if(!(WF[w.wt]||[]).includes(w.wf))delete w.wf;save();renderSheet()}
  else if(f==='wfocus'){S.active.wf=t.value;if(!t.value)delete S.active.wf;save();renderSheet()}
  else if(f==='excat'){exSetCat(t.value)}
- else if(f==='trbase'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex),v=+t.value;if(x){if(barLike(x)){en.bar=v;x.bar=v}else{en.start=v;x.start=v}}plApply(en);save();renderSheet()}
+ else if(f==='trbase'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex),v=+t.value;if(x){if(smithW(x)){const b=smithBrand(en,x);en.bar=v;x.bars=x.bars||{};x.bars[b]=v}else if(barLike(x)){en.bar=v;x.bar=v}else{en.start=v;x.start=v}}plApply(en);save();renderSheet()}
  else if(f==='cmetric'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.metric=t.value;if(x)x.metric=t.value;save();renderSheet()}
  else if(f==='sselect'){
   const x=S.exercises.find(x=>x.id===t.dataset.id);if(!x)return;const i=+t.dataset.i,b=t.dataset.brand;
