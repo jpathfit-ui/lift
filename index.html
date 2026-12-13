@@ -452,8 +452,8 @@ const TYPES={wr:{n:'Weight × Reps',a:'WEIGHT',b:'REPS'},bw:{n:'Bodyweight (+ Ad
 const ARS=['Arsenal M-1','Arsenal Reloaded','Arsenal FORGE-X'];
 const ARSL={'Arsenal M-1':'M-1 (Pin Loaded)','Arsenal Reloaded':'Reloaded (Plate Loaded)','Arsenal FORGE-X':'FORGE-X (Plate Loaded)'};
 const MBRANDS=['Life Fitness','Precor','Matrix','Hoist','Freemotion','Prime',...ARS,'Hammer Strength MTS','Hammer Strength Plate Loaded'];
-// Cable stations: a specific cable machine an exercise is attached to
-const CABLE_STATIONS=['Freemotion Dual Cable Cross'];
+// Cable brands (functional trainers, cable columns, crossovers). Separate from machine brands: a brand like Freemotion makes both.
+const CABLE_BRANDS=['Matrix','Precor','Life Fitness','Freemotion','Freemotion Dual Cable Cross','Hoist','Cybex','Technogym'];
 // Smith machines have their own brand list and category
 const SMITH_BRANDS=['Life Fitness','Hammer Strength','Precor','Matrix','Hoist','Prime','Atlantis','Nautilus','Cybex','Technogym','Body-Solid','Rogue','Arsenal Strength'];
 const isSmith=x=>!!x&&(x.cat==='Smith Machine'||/\(smith machine\)/i.test(x.name||''));
@@ -462,7 +462,7 @@ const PLATE_BRANDS=['Hammer Strength Plate Loaded','Hammer Strength MTS','Arsena
 const PLATE_NAMES=/belt squat/i;
 const isArs=b=>ARS.includes(b);
 // Brand picker is two steps for Arsenal: pick Arsenal Strength, then pick the line
-const brandOpts=(cur,smith)=>{if(smith){const l=SMITH_BRANDS.slice();if(cur&&cur!=='Any'&&!l.includes(cur))l.unshift(cur);return l.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`).join('')}let d=false;return MBRANDS.map(b=>{if(isArs(b)){if(d)return '';d=true;return `<option value="Arsenal" ${isArs(cur)?'selected':''}>Arsenal Strength</option>`}return `<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`}).join('')};
+const brandOpts=(cur,smith)=>{if(smith==='cable'){const l=CABLE_BRANDS.slice();if(cur&&cur!=='Any'&&!l.includes(cur))l.unshift(cur);return `<option value="Any" ${!cur||cur==='Any'?'selected':''}>No Brand</option>`+l.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`).join('')}if(smith){const l=SMITH_BRANDS.slice();if(cur&&cur!=='Any'&&!l.includes(cur))l.unshift(cur);return l.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`).join('')}let d=false;return MBRANDS.map(b=>{if(isArs(b)){if(d)return '';d=true;return `<option value="Arsenal" ${isArs(cur)?'selected':''}>Arsenal Strength</option>`}return `<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`}).join('')};
 const lineOpts=cur=>ARS.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(ARSL[b])}</option>`).join('');
 const pickBrand=v=>v==='Arsenal'?ARS[0]:v;
 const CATS=['Barbell','Dumbbell','Machine','Smith Machine','Cable','Bodyweight','Reps Only','Duration','Cardio','Other'];
@@ -728,10 +728,10 @@ const unit=()=>S.settings.unit;
 
 // ================= machine / settings helpers =================
 const isMachine=x=>!!x.machine;
-const brandOf=x=>isMachine(x)?((x.brand&&x.brand!=='Any')?x.brand:(isSmith(x)?SMITH_BRANDS[0]:MBRANDS[0])):'Any';
+const brandOf=x=>isMachine(x)?((x.brand&&x.brand!=='Any')?x.brand:(isSmith(x)?SMITH_BRANDS[0]:MBRANDS[0])):(cableX(x)&&x.brand&&x.brand!=='Any'?x.brand:'Any');
 const entryBrand=e=>e.brand||'Any';
 // ---- a machine plus a brand is its own exercise, e.g. "Leg Extension (Machine) - Life Fitness"
-const brandable=x=>!!x&&isMachine(x)&&!x.fixed&&x.type!=='dist';
+const brandable=x=>!!x&&(isMachine(x)||cableX(x))&&!x.fixed&&x.type!=='dist';
 function brandedName(x,b){const m=x.name.match(/^(.*?)(\s–\s*Single (?:Arm|Leg))$/i);return m?`${m[1]} - ${b}${m[2]}`:`${x.name} - ${b}`}
 function findBranded(x,b){
  if(!brandable(x)||!b||b==='Any')return null;
@@ -882,9 +882,10 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:41,title:'Freemotion And The Dual Cable Cross',notes:[
+const RELEASE={v:42,title:'Cable Brands',notes:[
+ ['Cable Brands','Cable exercises now have their own brand list: Matrix, Precor, Life Fitness, Freemotion, Freemotion Dual Cable Cross and more. Pick it on the exercise or at the top of the settings in a workout. Each brand keeps its own history and settings, separate from machine brands.'],
  ['Freemotion','Freemotion is now in the machine brand list.'],
- ['Cable Machine','Cable exercises have a Cable Machine field. Pick Freemotion Dual Cable Cross to attach an exercise to it, and the machine shows above the exercise name.'],
+
  ['Smith Machine Is Its Own Category','Smith machine exercises now have their own category and brand list, including Atlantis, Nautilus, Life Fitness and more. Pick the category or write (Smith Machine) in the name when you create one.'],
  ['Workout Types','Pick a type on your workout, like Upper Body or Push, and a Focus when one fits. Templates remember it, and Lift suggests one from the muscles you trained.'],
  ['Block Progress','Set a start date in Program Options and the finish screen shows Workout 4/10 for your block. Repeat a day and the top brick turns gold.'],
@@ -978,7 +979,7 @@ function commitFinish(){
  w.entries=w.entries.filter(e=>e.sets.length);fixSS(w.entries);
  w.end=Date.now();w.name=titleCase(w.name||'Workout');{const d=new Date(w.start),p2=n=>String(n).padStart(2,'0');w.date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;w.time=`${p2(d.getHours())}:${p2(d.getMinutes())}`}
  const prs=[];w.entries.forEach(e=>{const t=ex(e.ex).type,b=bestEver(e.ex,entryBrand(e));const m=Math.max(...e.sets.filter(valid).map(s=>setScore(t,s)),0);if(m>b&&b>0)prs.push(prInfo(ex(e.ex),e))});
- w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&isMachine(x)&&!x.fixed)x.brand=entryBrand(e);if(x&&isCable(x))x.handle=e.handle||''});
+ w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&(isMachine(x)||cableX(x))&&!x.fixed)x.brand=entryBrand(e);if(x&&isCable(x))x.handle=e.handle||''});
  brandifyEntries(w.entries,true);
  if(w.tpl&&w.wt){const tr=S.routines.find(r=>r.name===w.tpl||r.id===w.tpl);if(tr){tr.wt=w.wt;if(w.wf)tr.wf=w.wf;else delete tr.wf}}
  {const pg=curProg();if(pg&&!pg.start&&pg.blocks[0]&&tplIn(pg.blocks[0],w.tpl)){const d0=new Date(w.start);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));pg.start=wtYmd(d0)}}
@@ -1060,6 +1061,7 @@ function prInfo(x,e){
   else{kind='Distance';gain=`+${+da.toFixed(2)} Km`}}
  return {name:x.type==='dist'?x.name:pretty(x.name,br),kind,gain,now:fmt(nb),was:fmt(ob)};
 }
+if(!S.mig42){S.exercises.forEach(x=>{if(!x.fixed&&!isMachine(x)&&cableX(x))x.brand=x.station||'';delete x.station});S.mig42=1;save()}
 let snowStop=null;
 function startSnow(cv){
  const ctx=cv.getContext('2d');let W,H;const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -1169,7 +1171,7 @@ function titleParts(x,b){
  const hasM=tags.some(t=>/^machine$/i.test(t));
  tags.forEach(t=>{if(/^machine$/i.test(t))out.push((b&&b!=='Any')?(/hammer/i.test(b)?b:b+' Machine'):'Machine');else out.push(t)});
  if(!hasM&&isMachine(x)&&!x.fixed&&x.type!=='dist'&&b&&b!=='Any')out.push(b);
- if(x.station){const i=out.findIndex(t=>/^cable$/i.test(t));if(i>-1)out.splice(i,1);out.push(x.station)}
+ if(cableX(x)){const cb=(x.fixed&&x.brand)||b;if(cb&&cb!=='Any'){const lb=/cable/i.test(cb)?cb:cb+' Cable',i=out.findIndex(t=>/^cable$/i.test(t));if(i>-1)out[i]=lb;else out.push(lb)}}
  return {main:nm||x.name,sub:out.join(' ')};
 }
 function dispName(x,b){return (!isMachine(x)||x.fixed||x.type==='dist')?x.name:pretty(x.name,b)}
@@ -1277,7 +1279,7 @@ function vEntry(w,e,ei){
  if(e.col)return `${wrapA}${head0}<div class="sm mut esum" data-a="ecol" data-ei="${ei}">${esc(entrySummary(x,e))}</div></div>`;
  const rowsS=getSettings(x,eb),expd=e.sx===true;
  const shown=expd?rowsS:rowsS.slice(0,2);
- const brandHdr=isMachine(x)?(x.fixed?`<span class="sm" style="flex:1;min-width:0"><b>${esc(x.brand)}</b></span>`:`<select class="bsel2" data-f="brand" data-ei="${ei}">${brandOpts(eb,isSmith(x))}</select>`):'<span style="flex:1"></span>';
+ const brandHdr=(isMachine(x)||cableX(x))?(x.fixed?`<span class="sm" style="flex:1;min-width:0"><b>${esc(x.brand)}</b></span>`:`<select class="bsel2" data-f="brand" data-ei="${ei}">${brandOpts(eb,isSmith(x)?true:cableX(x)?'cable':false)}</select>`):'<span style="flex:1"></span>';
  const sticky=`<div class="sticky"><div class="shead2"><b>${isMachine(x)?'Machine Settings':'Settings'}</b>${brandHdr}<button class="chev-btn ${expd?'up':''}" data-a="scol" data-ei="${ei}" aria-label="Show more settings">${IC.cd}</button></div>${isMachine(x)&&!x.fixed&&isArs(eb)?`<div class="shead3"><span class="sm mut">Arsenal Line</span><select class="bsel2" data-f="line" data-ei="${ei}">${lineOpts(eb)}</select></div>`:''}
   <div class="g2">${shown.map((r,i)=>settingCell(x,eb,r,i,expd)).join('')}${expd?`<button class="addc" data-a="sadd" data-id="${x.id}" data-brand="${esc(eb)}">+ Add Setting</button>`:''}</div></div>`;
  let body;
@@ -1345,7 +1347,7 @@ function vExercises(){
 function renderXList(){const el=$('#xl');if(el)el.innerHTML=listHTML(xf,'x',null)}
 const detectCat=n=>{n=String(n||'').toLowerCase();if(/\(\s*smith machine\s*\)/.test(n))return 'Smith Machine';if(/\(\s*machine\s*\)/.test(n))return 'Machine';if(/\(\s*cable\s*\)/.test(n))return 'Cable';if(/\(\s*(barbell|ez bar|trap bar)\s*\)/.test(n))return 'Barbell';if(/\(\s*dumbbell\s*\)/.test(n))return 'Dumbbell';return ''};
 // Choosing a category (or writing it in the name) switches on its settings: machine brand and settings, or cable handle and settings
-function exStUpdate(){const w=$('#xstwrap');if(!w)return;const g=$('#xcg'),n=$('#xn'),t=$('#xt'),m=$('#xmach');w.style.display=catOf({name:n?n.value:'',type:t?t.value:'wr',cat:g?g.value:'',machine:!!(m&&m.checked)})==='Cable'?'block':'none'}
+function exStUpdate(){const w=$('#xcbwrap');if(!w)return;const g=$('#xcg'),n=$('#xn'),t=$('#xt'),m=$('#xmach');w.style.display=catOf({name:n?n.value:'',type:t?t.value:'wr',cat:g?g.value:'',machine:!!(m&&m.checked)})==='Cable'?'block':'none'}
 function exSetCat(c){const g=$('#xcg');if(g)g.value=c;const m=$('#xmach');if(m){const mc=c==='Machine'||c==='Smith Machine',sm=c==='Smith Machine';m.checked=mc;const b=$('#xbwrap');if(b)b.style.display=mc?'block':'none';const xb=$('#xb');if(xb&&mc){const cur=xb.value==='Arsenal'?ARS[0]:xb.value;xb.innerHTML=brandOpts(sm?(SMITH_BRANDS.includes(cur)?cur:SMITH_BRANDS[0]):(MBRANDS.includes(cur)?cur:MBRANDS[0]),sm);const l=$('#xlwrap');if(l)l.style.display=!sm&&xb.value==='Arsenal'?'block':'none'}}exStUpdate()}
 function exForm(e,preName){
  const isNew=!e;e=e||{name:preName||'',type:'wr',muscle:'',machine:false,brand:''};
@@ -1357,7 +1359,7 @@ function exForm(e,preName){
  <label class="sm mut">Body Part</label><select id="xm" data-f="exmuscle" style="text-align:left;text-align-last:left;width:100%"><option value="">Choose…</option>${bodyOptions(e.muscle&&BODY_ALL.includes(e.muscle)?e.muscle:(e.muscle?'__other':''))}<option value="__other" ${e.muscle&&!BODY_ALL.includes(e.muscle)?'selected':''}>Other…</option></select>
  <input id="xmo" placeholder="Type Body Part" autocapitalize="words" value="${esc(e.muscle&&!BODY_ALL.includes(e.muscle)?e.muscle:'')}" style="margin-top:6px;display:${e.muscle&&!BODY_ALL.includes(e.muscle)?'block':'none'}">
  ${e.fixed?'':`<label class="sm mut">Category</label><select id="xcg" data-f="excat" style="text-align:left;text-align-last:left;width:100%"><option value="">Auto</option>${['Barbell','Dumbbell','Machine','Smith Machine','Cable','Other'].map(c=>`<option ${curCat===c?'selected':''}>${c}</option>`).join('')}</select>`}
- <div id="xstwrap" style="display:${catOf(e)==='Cable'?'block':'none'}"><label class="sm mut">Cable Machine</label><select id="xst" style="text-align:left;text-align-last:left;width:100%"><option value="">None</option>${[...new Set([...CABLE_STATIONS,...(e.station?[e.station]:[])])].map(c=>`<option ${e.station===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+ <div id="xcbwrap" style="display:${catOf(e)==='Cable'&&!e.fixed?'block':'none'}"><label class="sm mut">Cable Brand</label><select id="xcb" style="text-align:left;text-align-last:left;width:100%">${brandOpts(e.brand,'cable')}</select></div>
  <label class="sm mut">Movement</label><select id="xmv" style="text-align:left;text-align-last:left;width:100%"><option value="">Auto</option><option value="C" ${e.mv==='C'?'selected':''}>Compound</option><option value="I" ${e.mv==='I'?'selected':''}>Isolation</option></select>
  ${e.fixed?`<p class="sm mut">Machine: ${esc(e.brand)}</p>`:`<label class="row" style="margin-top:12px"><input type="checkbox" id="xmach" data-f="machtoggle" ${e.machine?'checked':''}> <span>Machine exercise (choose machine brand)</span></label>
  <div id="xbwrap" style="display:${e.machine?'block':'none'}"><label class="sm mut">Default Machine</label><select id="xb" data-f="exbrand" style="text-align:left;text-align-last:left;width:100%">${brandOpts(brandOf(e),isSmith(e))}</select>
@@ -1742,7 +1744,7 @@ function migrate(){
   S.exercises.forEach(e=>{const o=OLDM[libKey(e.name)];if(o&&e.muscle===o[1]&&MFIX[o[0]])e.muscle=MFIX[o[0]]});
   S.mig4=1;
  }
- const fix=e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&isMachine(x)&&(!e.brand||e.brand==='Any'))e.brand=brandOf(x)};
+ const fix=e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&(isMachine(x)||cableX(x))&&(!e.brand||e.brand==='Any'))e.brand=brandOf(x)};
  S.workouts.forEach(w=>{w.name=titleCase(w.name||'Workout');w.entries.forEach(fix)});
  if(!S.mig6){
   // machine + brand becomes its own exercise, for past logs and templates too
@@ -1873,8 +1875,8 @@ document.addEventListener('click',e=>{
   case 'save-ex':{const n=titleCase($('#xn').value.trim());if(!n){toast('Name required');break}
    const mach=$('#xmach'),cg=$('#xcg');const o={name:n,type:$('#xt').value,muscle:titleCase(($('#xm').value==='__other'?$('#xmo').value:$('#xm').value).trim()),mv:$('#xmv').value};
    if(cg)o.cat=cg.value==='Machine'?'':cg.value;
-   {const sw=$('#xstwrap'),st=$('#xst');o.station=(sw&&st&&sw.style.display!=='none')?st.value:''}
    if(mach){o.machine=mach.checked||(!!cg&&(cg.value==='Machine'||cg.value==='Smith Machine'));o.brand=$('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value}
+   {const cur=d.id&&S.exercises.find(x=>x.id===d.id);if(!(cur&&cur.fixed)){const cb=$('#xcb');if(catOf({name:n,type:o.type,cat:o.cat,machine:o.machine})==='Cable')o.brand=cb&&cb.value!=='Any'?cb.value:'';else if(!o.machine)o.brand=''}}
    let id=d.id;if(id)Object.assign(S.exercises.find(x=>x.id===id),o);else{id=uid();S.exercises.push({id,...o})}
    save();closeModal();
    if(pick.on){if(!pick.sel.includes(id))pick.sel.push(id);pkHead();pkList()}else renderAll();break}
