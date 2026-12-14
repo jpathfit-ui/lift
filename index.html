@@ -818,7 +818,7 @@ function setLabel(t,s){
  return `${s.a||0} km · ${s.b||0} min`;
 }
 function compact(t,s){
- if(t==='wr')return `${s.a||0} ${unit()} (×${s.b||0})`;
+ if(t==='wr')return s.as!==undefined&&s.as!==''?`−${s.as} ${unit()} (×${s.b||0})`:`${s.a||0} ${unit()} (×${s.b||0})`;
  if(t==='bw')return s.a?`+${s.a} ${unit()} (×${s.b||0})`:`${s.b||0} reps`;
  if(t==='reps')return `${s.b||0} reps`;
  if(t==='time')return fmtT(s.b||0);
@@ -882,7 +882,9 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:43,title:'Smith Plates',notes:[
+const RELEASE={v:44,title:'Assisted And Grips',notes:[
+ ['Assisted Exercises','Assisted pull ups and dips ask for the assist weight. Lift takes it off your body weight and logs the difference as the weight you lifted. Set your body weight from the chip above the sets.'],
+ ['Pull Up Grips','Pull ups and chin ups have Width (Wide, Shoulder Width, Close) and Grip (Overhand, Underhand, Neutral, Mixed) dropdowns. Lift remembers your last pick.'],
  ['Check Copies The Set Above','Hit the check on a blank set and it copies the set above it: weight, reps and plates. Nothing above, and it uses last time.'],
  ['Plates On Smith Machine','Smith machines now have the Weight or Plates switch. The bar starts at a typical weight for the brand, like Life Fitness 20 or Hammer Strength 30. Change it from the Bar menu and Lift remembers it for that brand.'],
  ['Cable Brands','Cable exercises now have their own brand list: Matrix, Precor, Life Fitness, Freemotion, Freemotion Dual Cable Cross and more. Pick it on the exercise or at the top of the settings in a workout. Each brand keeps its own history and settings, separate from machine brands.'],
@@ -951,6 +953,7 @@ function newEntry(exId,n=3,target,brand,ss,opt){
  const sets=cardio?Array.from({length:cn},()=>mk('')):[...Array.from({length:opt.warm||0},()=>mk('W')),...Array.from({length:n},()=>mk('')),...Array.from({length:opt.drops||0},()=>mk('D'))];
  const en={ex:exId,brand:brand||brandOf(x),target:target||'',ss:ss||'',sets};
  if(isCable(x)&&x.handle)en.handle=x.handle;
+ if(gripOk(x)){if(x.gw)en.gw=x.gw;if(x.gh)en.gh=x.gh}
  if(brandable(x))seedFromBranded(x,entryBrand(en));
  en.cs=getSettings(x,entryBrand(en)).some(r=>r.v);
  if(cardio){en.metric=x.metric||'km';en.interval=cn>1}
@@ -981,7 +984,7 @@ function commitFinish(){
  w.entries=w.entries.filter(e=>e.sets.length);fixSS(w.entries);
  w.end=Date.now();w.name=titleCase(w.name||'Workout');{const d=new Date(w.start),p2=n=>String(n).padStart(2,'0');w.date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;w.time=`${p2(d.getHours())}:${p2(d.getMinutes())}`}
  const prs=[];w.entries.forEach(e=>{const t=ex(e.ex).type,b=bestEver(e.ex,entryBrand(e));const m=Math.max(...e.sets.filter(valid).map(s=>setScore(t,s)),0);if(m>b&&b>0)prs.push(prInfo(ex(e.ex),e))});
- w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&(isMachine(x)||cableX(x))&&!x.fixed)x.brand=entryBrand(e);if(x&&isCable(x))x.handle=e.handle||''});
+ w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&(isMachine(x)||cableX(x))&&!x.fixed)x.brand=entryBrand(e);if(x&&isCable(x))x.handle=e.handle||'';if(x&&gripOk(x)){x.gw=e.gw||'';x.gh=e.gh||''}});
  brandifyEntries(w.entries,true);
  if(w.tpl&&w.wt){const tr=S.routines.find(r=>r.name===w.tpl||r.id===w.tpl);if(tr){tr.wt=w.wt;if(w.wf)tr.wf=w.wf;else delete tr.wf}}
  {const pg=curProg();if(pg&&!pg.start&&pg.blocks[0]&&tplIn(pg.blocks[0],w.tpl)){const d0=new Date(w.start);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));pg.start=wtYmd(d0)}}
@@ -1183,7 +1186,7 @@ function cardioLabel(e,s){return `${s.b||0} min${s.a?' · '+s.a+' '+CMET[e.metri
 function entrySummary(x,e){
  const ds=e.sets.filter(s=>s.done);
  if(x.type==='dist')return ds.length?cardioLabel(e,ds[0]):'Not logged yet';
- const bs=bestSet(x,e.sets);return `${e.handle?e.handle+' · ':''}${ds.length}/${e.sets.length} sets${bs?' · '+compact(x.type,bs):''}`;
+ const bs=bestSet(x,e.sets);return `${e.handle?e.handle+' · ':''}${(e.gw||e.gh)?[e.gw,e.gh].filter(Boolean).join(' ')+' · ':''}${ds.length}/${e.sets.length} sets${bs?' · '+compact(x.type,bs):''}`;
 }
 function cardioBlock(e,ei,prev){
  const met=e.metric||'km',interval=!!e.interval,sets=interval?e.sets:[e.sets[0]];
@@ -1211,9 +1214,22 @@ const smithW=x=>x.type==='wr'&&isSmith(x);
 const barish=x=>barLike(x)||smithW(x);
 const smithBrand=(e,x)=>{const b=entryBrand(e);return b&&b!=='Any'?b:(x.brand&&x.brand!=='Any'?x.brand:'Any')};
 const smithDef=b=>{const l=SMITH_BAR[b]||20;return unit()==='kg'?Math.round(l*0.4536*2)/2:l};
+// Assisted exercises: you enter the assist (weight taken off), Lift stores body weight minus assist as the lifted weight.
+const isAsst=x=>!!x&&x.type==='wr'&&(x.asst===true||(x.asst==null&&/assisted/i.test(x.name||'')));
+const bodyW=()=>num(S.settings.bw)||0;
+function asApply(s){const b=bodyW();if(s.as===''||s.as==null||!b){s.a='';return}s.bw=b;s.a=String(Math.max(0,Math.round((b-num(s.as))*100)/100))}
+const asNote=(x,s)=>isAsst(x)&&s.as!==''&&s.as!=null&&s.a!==''&&s.a!=null&&s.bw?`<div class="segs"><span>${s.bw} − ${s.as} = ${s.a} ${unit()} lifted</span></div>`:'';
+function bwModal(){modal(`<h3>Body Weight</h3><p class="sm mut" style="margin:0 0 8px">Used on assisted exercises. The weight you lift is your body weight minus the assist.</p><input id="bwi" type="number" inputmode="decimal" placeholder="Body Weight (${unit().toUpperCase()})" value="${S.settings.bw||''}"><div class="row" style="margin-top:12px"><button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="bwsave">Save</button></div>`);const el=$('#bwi');if(el)el.focus()}
+// Pull up family: width and hand position
+const gripOk=x=>!!x&&x.type!=='dist'&&/pull.?up|chin.?up/i.test(x.name||'');
+const GRIP_W=['Wide','Shoulder Width','Close'],GRIP_H=['Overhand','Underhand','Neutral','Mixed'];
+function gripSel(e,ei){
+ const sel=(k,none,list)=>`<select class="bsel2" style="flex:1;min-width:0" data-f="grip" data-k="${k}" data-ei="${ei}"><option value="">${none}</option>${list.map(v=>`<option value="${v}" ${e[k]===v?'selected':''}>${v}</option>`).join('')}</select>`;
+ return `<span class="sm mut">Grip</span>${sel('gw','Any Width',GRIP_W)}${sel('gh','Any Grip',GRIP_H)}`;
+}
 const smithBase=(e,x)=>{const b=smithBrand(e,x);if(e.bar!=null)return e.bar;if(x.bars&&x.bars[b]!=null)return x.bars[b];return smithDef(b)};
-const plateOk=(x,b)=>x.type==='wr'&&(barLike(x)||smithW(x)||isPlateLoaded(x,b));
-const singleOk=x=>x.type==='wr'&&!isSmith(x)&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
+const plateOk=(x,b)=>x.type==='wr'&&!isAsst(x)&&(barLike(x)||smithW(x)||isPlateLoaded(x,b));
+const singleOk=x=>x.type==='wr'&&!isSmith(x)&&!isAsst(x)&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
 const isLeg=x=>/legs|glutes|quads|hamstrings|calves|adductors|abductors/i.test(x.muscle||'');
 const plSide=pl=>Object.keys(pl||{}).reduce((n,k)=>n+(+k)*pl[k],0);
 const plMult=(x,s)=>barish(x)?2:((x.single||(s&&s.side))?1:2);
@@ -1270,9 +1286,9 @@ function segModal(ei,si,k){
  const el=$('#sgn');if(el)el.focus();
 }
 function togglesHTML(x,eb,ei,e){
- const sOk=singleOk(x),pOk=plateOk(x,eb),cOk=isCable(x)&&e;if(!sOk&&!pOk&&!cOk)return '';
+ const sOk=singleOk(x),pOk=plateOk(x,eb),cOk=isCable(x)&&e,aOk=isAsst(x),gOk=gripOk(x)&&e;if(!sOk&&!pOk&&!cOk&&!aOk&&!gOk)return '';
  const leg=isLeg(x);
- return `<div class="trow">${sOk?`<button class="tgl ${x.single?'on':''}" data-a="sgl" data-ei="${ei}" data-want="${x.single?'both':'one'}" aria-pressed="${!!x.single}">${x.single?(leg?'Single leg':'Single arm'):(leg?'Both legs':'Both arms')}</button>`:''}${pOk?`<button class="tgl ${x.pm?'on':''}" data-a="pmode" data-ei="${ei}" data-v="${x.pm?'0':'1'}" aria-pressed="${!!x.pm}">${x.pm?'Plates':'Weight'}</button>`:''}</div>${cOk?`<div class="trow" style="align-items:center;gap:8px">${handleSel(e,ei)}</div>`:''}`;
+ return `<div class="trow">${sOk?`<button class="tgl ${x.single?'on':''}" data-a="sgl" data-ei="${ei}" data-want="${x.single?'both':'one'}" aria-pressed="${!!x.single}">${x.single?(leg?'Single leg':'Single arm'):(leg?'Both legs':'Both arms')}</button>`:''}${pOk?`<button class="tgl ${x.pm?'on':''}" data-a="pmode" data-ei="${ei}" data-v="${x.pm?'0':'1'}" aria-pressed="${!!x.pm}">${x.pm?'Plates':'Weight'}</button>`:''}</div>${cOk?`<div class="trow" style="align-items:center;gap:8px">${handleSel(e,ei)}</div>`:''}${aOk?`<div class="trow"><button class="tgl ${bodyW()?'':'on'}" data-a="bwset">Body Weight: ${bodyW()?bodyW()+' '+unit():'Not Set'}</button></div>`:''}${gOk?`<div class="trow" style="align-items:center;gap:8px">${gripSel(e,ei)}</div>`:''}`;
 }
 function variantFor(x){
  if(x.single)return S.exercises.find(p=>p.id===x.parent)||null;
@@ -1297,19 +1313,19 @@ function vEntry(w,e,ei){
  else{
   const pm=!!x.pm&&plateOk(x,eb);
   let n=0;
-  const hd=`<div class="sethead" style="grid-template-columns:${cols(x.type)}"><span>SET</span><span>PREVIOUS</span>${T.a?`<span>${(T.a==='WEIGHT'||T.a==='+WEIGHT')?T.a+' ('+unit().toUpperCase()+')':T.a}</span>`:''}<span>${T.b}</span>${rirFor(x.type)?'<span>RIR</span>':''}<span></span></div>`;
+  const hd=`<div class="sethead" style="grid-template-columns:${cols(x.type)}"><span>SET</span><span>PREVIOUS</span>${T.a?`<span>${isAsst(x)?'ASSIST ('+unit().toUpperCase()+')':((T.a==='WEIGHT'||T.a==='+WEIGHT')?T.a+' ('+unit().toUpperCase()+')':T.a)}</span>`:''}<span>${T.b}</span>${rirFor(x.type)?'<span>RIR</span>':''}<span></span></div>`;
   const nums=setNums(e.sets);
   const rows=e.sets.map((s,si)=>{
    const lab=s.t||(nums[si]+(s.side||'')),p=prev[si];
    const here=pm&&trayAt&&trayAt.ei===ei&&trayAt.si===si;
-   const wcell=T.a?((pm&&!s.kb)?`<button class="wfld ${here?'sel':''}" data-a="tray" data-ei="${ei}" data-si="${si}">${s.a!==''&&s.a!=null?esc(s.a):'–'}</button>`:`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="a" value="${esc(s.a)}">`):'';
+   const wcell=T.a?(isAsst(x)?`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="as" placeholder="–" value="${esc(s.as??'')}">`:(pm&&!s.kb)?`<button class="wfld ${here?'sel':''}" data-a="tray" data-ei="${ei}" data-si="${si}">${s.a!==''&&s.a!=null?esc(s.a):'–'}</button>`:`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="a" value="${esc(s.a)}">`):'';
    return `${here?trayHTML(e,ei,si,x):''}<div class="swrap"><button class="sdelb" data-a="sdel" data-ei="${ei}" data-si="${si}" aria-label="Delete set">Delete</button><div class="setrow ${s.done?'done':''}" style="grid-template-columns:${cols(x.type)}">
    <button class="sn ${s.t||''}" data-a="settype" data-ei="${ei}" data-si="${si}">${lab}</button>
    <button class="prev" data-a="prevfill" data-ei="${ei}" data-si="${si}">${p?esc(compact(x.type,p)):'–'}</button>
    ${wcell}
    <input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="b" value="${esc(s.b)}">
    ${rirFor(x.type)?`<input type="number" inputmode="numeric" class="rir" placeholder="–" aria-label="Reps In Reserve" data-f="set" data-ei="${ei}" data-si="${si}" data-k="r" value="${esc(s.r||'')}">`:''}
-   ${repT(x.type)?`<div class="chkw"><button class="plusb" data-a="seg-add" data-ei="${ei}" data-si="${si}" aria-label="Add more reps to this set">+</button><button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button></div>`:`<button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button>`}</div></div>${segsHTML(x,s,ei,si)}`}).join('');
+   ${repT(x.type)?`<div class="chkw"><button class="plusb" data-a="seg-add" data-ei="${ei}" data-si="${si}" aria-label="Add more reps to this set">+</button><button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button></div>`:`<button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button>`}</div></div>${segsHTML(x,s,ei,si)}${asNote(x,s)}`}).join('');
   body=`${hd}${rows}<button class="addset" data-a="add-set" data-ei="${ei}">+ Add Set</button>`;
  }
  return `${wrapA}${head0}${e.target?`<div class="sm mut">Target: ${esc(e.target)}</div>`:''}${togglesHTML(x,eb,ei,e)}${sticky}${body}</div>`;
@@ -1472,7 +1488,7 @@ async function guard(fn){
 function workoutPayload(w){
  const d=new Date(w.start),p=n=>String(n).padStart(2,'0');
  return {id:w.id,name:w.name,tpl:w.tpl||'',date:w.date||`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`,time:w.time||`${p(d.getHours())}:${p(d.getMinutes())}`,start:w.start,end:w.end,unit:unit(),
-  entries:w.entries.map(e=>{const x=ex(e.ex),b=entryBrand(e);return {ex:x.name,kind:x.type,brand:b==='Any'?'':b,ss:e.ss||'',handle:e.handle||'',metric:x.type==='dist'?CMET_LONG[e.metric||'km']:'',sets:e.sets.map(s=>({t:s.t||'',a:s.a,b:s.b,side:s.side||'',x:s.x||[],rir:s.r||''}))}})};
+  entries:w.entries.map(e=>{const x=ex(e.ex),b=entryBrand(e);return {ex:x.name,kind:x.type,brand:b==='Any'?'':b,ss:e.ss||'',handle:e.handle||'',grip:[e.gw,e.gh].filter(Boolean).join(' '),metric:x.type==='dist'?CMET_LONG[e.metric||'km']:'',sets:e.sets.map(s=>({t:s.t||'',a:s.a,b:s.b,as:s.as===undefined?'':s.as,side:s.side||'',x:s.x||[],rir:s.r||''}))}})};
 }
 function settingsPayload(w){
  const seen={},out=[];
@@ -1814,8 +1830,8 @@ document.addEventListener('click',e=>{
   case 'add-set':{const en=w.entries[+d.ei],ns={a:'',b:'',done:false,t:''};if(ex(en.ex).single){const l=en.sets[en.sets.length-1];ns.side=l&&l.side==='L'?'R':'L'}
    // Prefill from last session's matching set, else the most recent normal set here. Editable.
    const pv=(lastPerformance(en.ex,entryBrand(en))||[])[en.sets.length];
-   if(pv){ns.a=pv.a??'';ns.b=pv.b??''}
-   else{const src=[...en.sets].reverse().find(t=>!t.t&&((t.a!==''&&t.a!=null)||(t.b!==''&&t.b!=null)));if(src){ns.a=src.a??'';ns.b=src.b??'';if(src.pl)ns.pl=JSON.parse(JSON.stringify(src.pl))}}
+   if(pv){ns.a=pv.a??'';ns.b=pv.b??'';if(isAsst(ex(en.ex))&&pv.as!==undefined){ns.as=pv.as;asApply(ns)}}
+   else{const src=[...en.sets].reverse().find(t=>!t.t&&((t.a!==''&&t.a!=null)||(t.b!==''&&t.b!=null)));if(src){ns.a=src.a??'';ns.b=src.b??'';if(isAsst(ex(en.ex))&&src.as!==undefined){ns.as=src.as;asApply(ns)}if(src.pl)ns.pl=JSON.parse(JSON.stringify(src.pl))}}
    en.sets.push(ns);save();renderSheet();break}
   case 'sgl':{const en=w.entries[+d.ei],x=ex(en.ex);if((d.want==='one')===!!x.single)break;const v=variantFor(x);if(!v){toast('Original exercise not found');break}
    v.pm=x.pm;en.ex=v.id;en.sets.forEach((s,i)=>{if(v.single)s.side=s.side||(i%2?'R':'L');else delete s.side});plApply(en);trayAt=null;save();renderSheet();break}
@@ -1831,6 +1847,8 @@ document.addEventListener('click',e=>{
   case 'pl-kb':{const s=w.entries[+d.ei].sets[+d.si];s.kb=true;trayAt=null;save();renderSheet();break}
   case 'sside':{const en=w.entries[+d.ei],st=en.sets[+d.si];if(d.v)st.side=d.v;else delete st.side;plApply(en);save();closeModal();renderSheet();break}
   case 'handle-save':{const v=titleCase(($('#hn').value||'').trim()),en=w.entries[+d.ei];if(v&&en){S.handles=S.handles||[];if(!S.handles.includes(v)&&!ALL_HANDLES.includes(v))S.handles.push(v);en.handle=v}save();closeModal();renderSheet();break}
+  case 'bwset':bwModal();break;
+  case 'bwsave':{const v=num($('#bwi').value);if(v>0){S.settings.bw=v;S.settings.bwAt=Date.now();if(S.active)S.active.entries.forEach(en=>{if(isAsst(ex(en.ex)))en.sets.forEach(t=>{if(!t.done&&t.as!==''&&t.as!=null)asApply(t)})})}save();closeModal();renderSheet();break}
   case 'handle-cancel':closeModal();renderSheet();break;
   case 'seg-add':{const st=w.entries[+d.ei].sets[+d.si];if(!(+st.b>0)){toast('Enter Reps First');break}segModal(+d.ei,+d.si,'');break}
   case 'seg-edit':segModal(+d.ei,+d.si,d.k);break;
@@ -1839,7 +1857,7 @@ document.addEventListener('click',e=>{
   case 'settype':modal(`<h3>Set Type</h3>${[['','Normal'],['W','Warm Up'],['D','Drop Set'],['F','Failure']].map(([v,l])=>`<button class="mi" data-a="stype" data-ei="${d.ei}" data-si="${d.si}" data-v="${v}">${l}</button>`).join('')}${sideBtns(+d.ei,+d.si)}<button class="mi bad" data-a="sdel" data-ei="${d.ei}" data-si="${d.si}">Delete Set</button>`);break;
   case 'stype':w.entries[+d.ei].sets[+d.si].t=d.v;save();closeModal();renderSheet();break;
   case 'sdel':{const en=w.entries[+d.ei];en.sets.splice(+d.si,1);save();closeModal();renderSheet();break}
-  case 'prevfill':{const en=w.entries[+d.ei],s=en.sets[+d.si],p=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];if(p&&!s.done){s.a=p.a??'';s.b=p.b??'';save();renderSheet()}break}
+  case 'prevfill':{const en=w.entries[+d.ei],s=en.sets[+d.si],p=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];if(p&&!s.done){s.a=p.a??'';s.b=p.b??'';if(isAsst(ex(en.ex))){s.as=p.as??'';asApply(s)}save();renderSheet()}break}
   case 'done':{
    let jump=null;
    const en=w.entries[+d.ei],s=en.sets[+d.si],prev=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];
@@ -1847,10 +1865,13 @@ document.addEventListener('click',e=>{
     let up=null;for(let k=+d.si-1;k>=0;k--){const t=en.sets[k];if(t.t==='W'&&s.t!=='W')continue;if(t.b!==''&&t.b!=null){up=t;break}}
     if(up){
      if(s.b===''||s.b==null)s.b=up.b;
-     if((s.a===''||s.a==null)&&up.a!==undefined&&up.a!==''){s.a=up.a;if(up.pl&&!(s.pl&&Object.keys(s.pl).length))s.pl=JSON.parse(JSON.stringify(up.pl))}
+     if(isAsst(ex(en.ex))){if((s.as===''||s.as==null)&&up.as!==undefined&&up.as!=='')s.as=up.as}
+     else if((s.a===''||s.a==null)&&up.a!==undefined&&up.a!==''){s.a=up.a;if(up.pl&&!(s.pl&&Object.keys(s.pl).length))s.pl=JSON.parse(JSON.stringify(up.pl))}
      if((s.r===''||s.r==null)&&up.r!==undefined&&up.r!=='')s.r=up.r;
     }
-    if(s.b===''&&prev)s.b=prev.b;if(s.a===''&&prev&&prev.a!==undefined)s.a=prev.a;
+    if(s.b===''&&prev)s.b=prev.b;
+    if(isAsst(ex(en.ex))){if((s.as===''||s.as==null)&&prev&&prev.as!==undefined)s.as=prev.as;if(!bodyW()){toast('Set your body weight first');bwModal();return}if(s.as===''||s.as==null){toast('Enter the assist weight first');return}asApply(s)}
+    else if(s.a===''&&prev&&prev.a!==undefined)s.a=prev.a;
     if(s.b===''||s.b==null){toast('Enter a value first');return}
     s.done=true;if(ex(en.ex).type!=='dist')startRest(S.settings.rest);
     jump=ssNext(w,+d.ei);
@@ -1918,12 +1939,12 @@ document.addEventListener('click',e=>{
  }
 });
 // Weight and reps clear when tapped so you can just type. Left empty, the old value comes back.
-const clearOnTap=t=>t&&t.tagName==='INPUT'&&t.dataset.f==='set'&&(t.dataset.k==='a'||t.dataset.k==='b');
+const clearOnTap=t=>t&&t.tagName==='INPUT'&&t.dataset.f==='set'&&(t.dataset.k==='a'||t.dataset.k==='b'||t.dataset.k==='as');
 document.addEventListener('focusin',e=>{const t=e.target;if(!clearOnTap(t)||t.value==='')return;t.dataset.keep=t.value;t.value=''});
-document.addEventListener('focusout',e=>{const t=e.target;if(!clearOnTap(t)||t.dataset.keep===undefined)return;const k=t.dataset.keep;delete t.dataset.keep;if(t.value==='')t.value=k;const en=S.active&&S.active.entries[+t.dataset.ei],st=en&&en.sets[+t.dataset.si];if(st&&String(st[t.dataset.k])!==t.value){st[t.dataset.k]=t.value;save()}});
+document.addEventListener('focusout',e=>{const t=e.target;if(!clearOnTap(t)||t.dataset.keep===undefined)return;const k=t.dataset.keep;delete t.dataset.keep;if(t.value==='')t.value=k;const en=S.active&&S.active.entries[+t.dataset.ei],st=en&&en.sets[+t.dataset.si];if(st&&String(st[t.dataset.k])!==t.value){st[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(st);save()}});
 document.addEventListener('input',e=>{
  const t=e.target,f=t.dataset.f;if(!f)return;
- if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];s[t.dataset.k]=t.value;if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save()}
+ if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];s[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(s);if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save()}
  else if(f==='wname'){S.active.name=t.value;save()}
  else if(f==='exname'){const c=detectCat(t.value);if(c)exSetCat(c);exStUpdate()}
  else if(f==='restdef'){S.settings.rest=Math.max(5,num(t.value)||90);save()}
@@ -1949,6 +1970,7 @@ document.addEventListener('change',e=>{
  else if(f==='exmuscle'){$('#xmo').style.display=t.value==='__other'?'block':'none'}
  else if(f==='exbrand'){$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
  else if(f==='machtoggle'){$('#xbwrap').style.display=t.checked?'block':'none';const g=$('#xcg');if(g){if(t.checked){if(g.value!=='Smith Machine')g.value='Machine'}else if(g.value==='Machine'||g.value==='Smith Machine')g.value=''}exStUpdate()}
+ else if(f==='grip'){const en=S.active.entries[+t.dataset.ei];en[t.dataset.k]=t.value;save();renderSheet()}
  else if(f==='handle'){const ei=+t.dataset.ei,en=S.active.entries[ei];if(t.value==='__other'){openHandleModal(ei);return}en.handle=t.value;save();renderSheet()}
  else if(f==='brand'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);const nb=pickBrand(t.value);en.brand=nb;if(x){x.brand=nb;seedFromBranded(x,nb);en.cs=getSettings(x,nb).some(r=>r.v)}save();renderSheet()}
  else if(f==='line'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.brand=t.value;if(x){x.brand=t.value;seedFromBranded(x,t.value);en.cs=getSettings(x,t.value).some(r=>r.v)}save();renderSheet()}
