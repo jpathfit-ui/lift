@@ -451,7 +451,7 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const TYPES={wr:{n:'Weight × Reps',a:'WEIGHT',b:'REPS'},bw:{n:'Bodyweight (+ Added Weight)',a:'+WEIGHT',b:'REPS'},reps:{n:'Reps Only',b:'REPS'},time:{n:'Duration',b:'SECONDS'},dist:{n:'Distance + Time',a:'KM',b:'MIN'}};
 const ARS=['Arsenal M-1','Arsenal Reloaded','Arsenal FORGE-X'];
 const ARSL={'Arsenal M-1':'M-1 (Pin Loaded)','Arsenal Reloaded':'Reloaded (Plate Loaded)','Arsenal FORGE-X':'FORGE-X (Plate Loaded)'};
-const MBRANDS=['Life Fitness','Precor','Matrix','Hoist','Freemotion','Prime',...ARS,'Hammer Strength MTS','Hammer Strength Plate Loaded'];
+const MBRANDS=['Life Fitness','Precor','Matrix','Hoist','Freemotion','Prime','Cybex','Paramount',...ARS,'Hammer Strength MTS','Hammer Strength Plate Loaded'];
 // Cable brands (functional trainers, cable columns, crossovers). Separate from machine brands: a brand like Freemotion makes both.
 const CABLE_BRANDS=['Matrix','Precor','Life Fitness','Freemotion','Freemotion Dual Cable Cross','Hoist','Cybex','Technogym'];
 // Smith machines have their own brand list and category
@@ -882,7 +882,8 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:45,title:'Body Weight Reference',notes:[
+const RELEASE={v:46,title:'Cybex And Paramount',notes:[
+ ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
  ['Assisted Exercises','Assisted pull ups and dips ask for the assist weight. Lift takes it off your body weight and logs the difference as the weight you lifted. Set your body weight from the chip above the sets.'],
  ['Pull Up Grips','Pull ups and chin ups have Width (Wide, Shoulder Width, Close) and Grip (Overhand, Underhand, Neutral, Mixed) dropdowns. Lift remembers your last pick.'],
