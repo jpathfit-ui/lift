@@ -890,7 +890,7 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:48,title:'Feeler Sets',notes:[['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
+const RELEASE={v:49,title:'Hard Sets',notes:[['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
  ['Start Weight','Leg press, T-bar row and Smith machines have a Start Weight in Machine Settings, the empty weight of the machine. Open the settings to see it. When it is filled in, the weight box becomes the plates you add and Lift counts the start weight in each set total, so volume and records include it. Common brands are filled in for you. Change it any time.'],
  ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
@@ -1057,6 +1057,8 @@ function blkProg(w){
 }
 const ISO_RE=/curl|extension|raise|fly|flye|crossover|pec deck|pushdown|pressdown|kickback|shrug|crunch|abduct|adduct|skull|calf|wrist|pullover|face pull|pull-?apart|hyperextension/i;
 const isIso=x=>x.mv==='I'?true:x.mv==='C'?false:ISO_RE.test(x.name||'');
+// Effort: RIR 3 or less is a hard set, 6 or more is easy, 4 and 5 sit between. Warm-ups and feelers are skipped; a Failure set with no RIR counts as hard.
+function effort(w){let h=0,e=0,m=0;w.entries.forEach(en=>{const x=ex(en.ex);if(!x||x.type==='dist'||x.type==='time')return;en.sets.forEach(s=>{if(s.done===false||isWT(s.t))return;const r=hasVal(s.r)?num(s.r):(s.t==='F'?0:null);if(r==null)return;if(r<=3)h++;else if(r>=6)e++;else m++})});return {h,e,m,n:h+e+m}}
 function volSplit(w){let c=0,i=0,f=0;w.entries.forEach(e=>{const x=ex(e.ex);if(!x||(x.type!=='wr'&&x.type!=='bw'))return;let v=0;e.sets.forEach(s=>{if(valid(s))v+=num(s.a)*num(s.b);else if(s.t==='T')f+=num(s.a)*num(s.b)});if(isIso(x))i+=v;else c+=v});return {c,i,f}}
 function cardioChip(w){
  let min=0,km=0,cal=0,fl=0,any=false;
@@ -1096,7 +1098,7 @@ function startSnow(cv){
 }
 function showDone(w,prs){
  closeDone();
- const n=S.workouts.length,u=unit(),vs=volSplit(w),bp=blkProg(w),wt=w.wt||'',cd=cardioChip(w);
+ const n=S.workouts.length,u=unit(),vs=volSplit(w),ef=effort(w),bp=blkProg(w),wt=w.wt||'',cd=cardioChip(w);
  let l1=wt?`${wt} Complete`:`You completed your ${ordinal(n)} workout!`,l2='',bar='';
  if(bp&&bp.off)l2=pLbl(bp.b.name);
  else if(bp){l1=`Workout ${bp.n}/${bp.P}${bp.done?' · Block Complete':wt?' · '+wt:''}`;l2=[bp.done?wt:'',w.wf,pLbl(bp.b.name)].filter(Boolean).join(' · ');
@@ -1118,7 +1120,7 @@ function showDone(w,prs){
  el.innerHTML=`<canvas></canvas><button class="sq dn-x" data-a="done-close" aria-label="Close">✕</button>
  <div class="dn-head"><div class="dn-bricks">${bricks}</div><h2><span style="--wd:.85s">Brick</span> <span style="--wd:1.2s">by</span> <span style="--wd:1.4s">Brick</span></h2><p class="dn-l">${esc(l1)}</p>${l2?`<div class="dn-sub">${esc(l2)}</div>`:''}${bar}${cd?`<div class="dn-cdw"><span class="dn-cd">${esc(cd)}</span></div>`:''}</div>
  <div class="dn-card"><b class="t">${esc(w.name)}</b><div class="sm mut">${esc(dateTxt)} · ${durTxt((w.end-w.start)/1000)}</div>
-  <div style="margin-top:8px"><div class="dn-vr"><span>Compound Working Volume</span><b>${Math.round(vs.c).toLocaleString()} ${u}</b></div><div class="dn-vr"><span>Isolation Working Volume</span><b>${Math.round(vs.i).toLocaleString()} ${u}</b></div>${vs.f?`<div class="dn-vr"><span>Feeler Volume</span><b>${Math.round(vs.f).toLocaleString()} ${u}</b></div>`:''}<div class="dn-vr prr"${prs.length?' data-a="pr-toggle"':''}><span>PRs</span><b>${prs.length}${prs.length?chev:''}</b></div>${prs.length?`<div id="dnprl" style="display:${prOpen?'block':'none'}">${prCards}</div>`:''}</div>
+  <div style="margin-top:8px"><div class="dn-vr"><span>Compound Working Volume</span><b>${Math.round(vs.c).toLocaleString()} ${u}</b></div><div class="dn-vr"><span>Isolation Working Volume</span><b>${Math.round(vs.i).toLocaleString()} ${u}</b></div>${vs.f?`<div class="dn-vr"><span>Feeler Volume</span><b>${Math.round(vs.f).toLocaleString()} ${u}</b></div>`:''}${ef.n?`<div class="dn-vr"><span>Hard Sets (RIR 0 to 3)</span><b>${ef.h}</b></div><div class="dn-vr"><span>Easy Sets (RIR 6+)</span><b>${ef.e}</b></div>`:''}<div class="dn-vr prr"${prs.length?' data-a="pr-toggle"':''}><span>PRs</span><b>${prs.length}${prs.length?chev:''}</b></div>${prs.length?`<div id="dnprl" style="display:${prOpen?'block':'none'}">${prCards}</div>`:''}</div>
   <div class="dn-ex"><span class="h">Exercise</span><span class="h">Best Set</span>${rows}</div></div>
  <div class="dn-btns"><button class="pri big" data-a="save-as-routine" data-id="${w.id}">Save as Template</button><button class="big" data-a="done-close">Done</button></div>`;
  document.body.appendChild(el);
