@@ -880,7 +880,7 @@ function renderMain(){
 function renderMini(){
  const on=!!S.active&&!wkOpen;
  $('#mini').classList.toggle('on',on);document.body.classList.toggle('hasmini',on);
- if(on){$('#mt').textContent=S.active.name;$('#ms').textContent=fmtT((Date.now()-S.active.start)/1000)}
+ if(on){$('#mt').textContent=S.active.name;$('#ms').textContent=fmtT(elMs(S.active)/1000)}
 }
 
 // ================= start tab =================
@@ -890,7 +890,7 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:49,title:'Hard Sets',notes:[['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
+const RELEASE={v:50,title:'Edit Workout Time',notes:[['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
  ['Start Weight','Leg press, T-bar row and Smith machines have a Start Weight in Machine Settings, the empty weight of the machine. Open the settings to see it. When it is filled in, the weight box becomes the plates you add and Lift counts the start weight in each set total, so volume and records include it. Common brands are filled in for you. Change it any time.'],
  ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
@@ -977,8 +977,10 @@ function startWorkout(name,items,tpl){
   entries:items.map(i=>{let g='';if(i.ss){map[i.ss]=map[i.ss]||uid();g=map[i.ss]}return newEntry(i.ex,i.sets,i.reps,i.brand,g,{warm:i.warm,drops:i.drops,feel:i.feel})})};
  wkOpen=true;save();renderAll();startElapsed();
 }
+const elMs=w=>w.durMs!=null?w.durMs:Date.now()-w.start;
+function durModal(){const w=S.active;if(!w)return;const sec=Math.floor(elMs(w)/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);modal(`<h3>Workout Time</h3><p class="sm mut" style="margin:0 0 8px">Forgot to finish? Set how long the workout really took. The start time stays the same and the timer stops at this time.</p><div class="row" style="gap:8px"><input id="duh" type="number" inputmode="numeric" min="0" placeholder="Hours" value="${h}" style="flex:1;min-width:0"><input id="dum" type="number" inputmode="numeric" min="0" placeholder="Minutes" value="${m}" style="flex:1;min-width:0"></div>${w.durMs!=null?'<button class="full" data-a="dur-live" style="margin-top:10px">Use Live Timer</button>':''}<div class="row" style="margin-top:12px"><button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="dur-save">Save</button></div>`);const el=$('#dum');if(el)el.select()}
 let elapsedTimer=null;
-function startElapsed(){clearInterval(elapsedTimer);elapsedTimer=setInterval(()=>{if(!S.active)return;const t=fmtT((Date.now()-S.active.start)/1000);const el=$('#elapsed');if(el)el.textContent=t;const ms=$('#ms');if(ms)ms.textContent=t},1000)}
+function startElapsed(){clearInterval(elapsedTimer);elapsedTimer=setInterval(()=>{if(!S.active)return;const t=fmtT(elMs(S.active)/1000);const el=$('#elapsed');if(el)el.textContent=t;const ms=$('#ms');if(ms)ms.textContent=t},1000)}
 const hasVal=v=>String(v==null?'':v).trim()!=='';
 function setReady(t,s){if(t==='wr')return hasVal(s.a)&&hasVal(s.b);if(t==='dist')return hasVal(s.a)||hasVal(s.b);return hasVal(s.b)}
 function pendingSets(w){let n=0;w.entries.forEach(e=>{const t=ex(e.ex).type;e.sets.forEach(s=>{if(!s.done&&setReady(t,s))n++})});return n}
@@ -993,7 +995,7 @@ function commitFinish(){
  const w=S.active;
  w.entries.forEach(e=>e.sets=e.sets.filter(s=>s.done));
  w.entries=w.entries.filter(e=>e.sets.length);fixSS(w.entries);
- w.end=Date.now();w.name=titleCase(w.name||'Workout');{const d=new Date(w.start),p2=n=>String(n).padStart(2,'0');w.date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;w.time=`${p2(d.getHours())}:${p2(d.getMinutes())}`}
+ w.end=w.durMs!=null?w.start+w.durMs:Date.now();delete w.durMs;w.name=titleCase(w.name||'Workout');{const d=new Date(w.start),p2=n=>String(n).padStart(2,'0');w.date=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;w.time=`${p2(d.getHours())}:${p2(d.getMinutes())}`}
  const prs=[];w.entries.forEach(e=>{const t=ex(e.ex).type,b=bestEver(e.ex,entryBrand(e));const m=Math.max(...e.sets.filter(valid).map(s=>setScore(t,s)),0);if(m>b&&b>0)prs.push(prInfo(ex(e.ex),e))});
  w.entries.forEach(e=>{const x=S.exercises.find(x=>x.id===e.ex);if(x&&(isMachine(x)||cableX(x))&&!x.fixed)x.brand=entryBrand(e);if(x&&isCable(x))x.handle=e.handle||'';if(x&&gripOk(x)){x.gw=e.gw||'';x.gh=e.gh||''}});
  brandifyEntries(w.entries,true);
@@ -1359,7 +1361,7 @@ function renderSheet(){
  <div class="row sp"><button class="sq" data-a="rest-menu" aria-label="Rest timer">${IC.timer}</button><button class="ok" data-a="finish" style="font-size:15px;padding:9px 20px">Finish</button></div>
  <input class="wtitle" data-f="wname" value="${esc(w.name)}" autocapitalize="words" aria-label="Workout name">
  <div class="meta">${IC.cal}<span>${new Date(w.start).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span></div>
- <div class="meta">${IC.timer}<span id="elapsed">${fmtT((Date.now()-w.start)/1000)}</span></div>
+ <div class="meta" data-a="dur-edit" style="cursor:pointer">${IC.timer}<span id="elapsed">${fmtT(elMs(w)/1000)}</span><span class="sm" style="color:var(--ac);margin-left:8px;font-weight:600">Edit</span></div>
  ${wtRow(w)}
  ${w.entries.map((e,ei)=>vEntry(w,e,ei)).join('')}
  <button class="lb big" data-a="add-ex" style="margin-top:6px">Add Exercises</button>
@@ -1868,6 +1870,9 @@ document.addEventListener('click',e=>{
   case 'sside':{const en=w.entries[+d.ei],st=en.sets[+d.si];if(d.v)st.side=d.v;else delete st.side;plApply(en);save();closeModal();renderSheet();break}
   case 'handle-save':{const v=titleCase(($('#hn').value||'').trim()),en=w.entries[+d.ei];if(v&&en){S.handles=S.handles||[];if(!S.handles.includes(v)&&!ALL_HANDLES.includes(v))S.handles.push(v);en.handle=v}save();closeModal();renderSheet();break}
   case 'bwset':bwModal();break;
+  case 'dur-edit':durModal();break;
+  case 'dur-save':{const ms=Math.round((num($('#duh').value)*60+num($('#dum').value))*60000);if(ms<=0){toast('Enter a time above zero');break}S.active.durMs=ms;save();closeModal();renderSheet();renderMini();break}
+  case 'dur-live':delete S.active.durMs;save();closeModal();renderSheet();renderMini();break;
   case 'bwsave':{const v=num($('#bwi').value);if(v>0){S.settings.bw=v;S.settings.bwAt=Date.now();if(S.active)S.active.entries.forEach(en=>{if(isAsst(ex(en.ex)))en.sets.forEach(t=>{if(!t.done&&t.as!==''&&t.as!=null)asApply(t)})})}save();closeModal();renderSheet();break}
   case 'handle-cancel':closeModal();renderSheet();break;
   case 'seg-add':{const st=w.entries[+d.ei].sets[+d.si];if(!(+st.b>0)){toast('Enter Reps First');break}segModal(+d.ei,+d.si,'');break}
