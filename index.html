@@ -744,7 +744,7 @@ function brandedEx(x,b){
  let bx=findBranded(x,b);if(bx)return bx;
  bx=JSON.parse(JSON.stringify(x));bx.id=uid();bx.name=brandedName(x,b);bx.fixed=true;bx.brand=b;bx.base=x.id;
  bx.settings={[b]:JSON.parse(JSON.stringify(getSettings(x,b)))};
- if(x.single&&x.parent){const p=S.exercises.find(y=>y.id===x.parent);if(p)bx.parent=brandedEx(p,b).id}
+ if((x.single||x.joined)&&x.parent){const p=S.exercises.find(y=>y.id===x.parent);if(p)bx.parent=brandedEx(p,b).id}
  S.exercises.push(bx);return bx;
 }
 // Entries on a plain machine that have a brand move to the branded exercise. fromSession copies the settings you just edited.
@@ -891,7 +891,7 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:52,title:'CoreFX Handles',notes:[['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
+const RELEASE={v:52,title:'CoreFX Handles',notes:[['Cable Setup','Cable exercises have a Setup choice: Two Handles, Joined (both cables on one handle) or Single Arm. Each keeps its own history. Lift logs the pin weight you enter and does not adjust it for single arm.'],['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
  ['Start Weight','Leg press, T-bar row and Smith machines have a Start Weight in Machine Settings, the empty weight of the machine. Open the settings to see it. When it is filled in, the weight box becomes the plates you add and Lift counts the start weight in each set total, so volume and records include it. Common brands are filled in for you. Change it any time.'],
  ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
@@ -1184,11 +1184,12 @@ function pretty(name,b){
  return m?`${m[1]} (${b})${m[2]}`:`${name} (${b})`;
 }
 function titleParts(x,b){
- let nm=x.name.replace(/\s*–\s*Single (Arm|Leg)\s*$/i,'');
+ let nm=x.name.replace(/\s*–\s*(Single (Arm|Leg)|Joined Cables)\s*$/i,'');
  if(x.fixed&&x.brand){const sfx=' - '+x.brand;if(nm.endsWith(sfx))nm=nm.slice(0,-sfx.length)}
  const tags=[];nm=nm.replace(/\s*\(([^)]*)\)/g,(m,t)=>{tags.push(t.trim());return ''}).trim();
  const out=[];
  if(x.single)out.push(isLeg(x)?'Single Leg':'Single Arm');
+ if(x.joined)out.push('Joined');
  const hasM=tags.some(t=>/^machine$/i.test(t));
  tags.forEach(t=>{if(/^machine$/i.test(t))out.push((b&&b!=='Any')?(/hammer/i.test(b)?b:b+' Machine'):'Machine');else out.push(t)});
  if(!hasM&&isMachine(x)&&!x.fixed&&x.type!=='dist'&&b&&b!=='Any')out.push(b);
@@ -1245,7 +1246,12 @@ function gripSel(e,ei){
 }
 const smithBase=(e,x)=>{const b=smithBrand(e,x);if(e.bar!=null)return e.bar;if(x.bars&&x.bars[b]!=null)return x.bars[b];return smithDef(b)};
 const plateOk=(x,b)=>x.type==='wr'&&!isAsst(x)&&(barLike(x)||smithW(x)||isPlateLoaded(x,b));
-const singleOk=x=>x.type==='wr'&&!isSmith(x)&&!isAsst(x)&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
+const singleOk=x=>x.type==='wr'&&!isSmith(x)&&!isAsst(x)&&!x.joined&&(isMachine(x)||catOf(x)==='Cable'||!!x.single);
+// Cable setup: Two Handles (each arm its own cable), Joined (both cables on one handle), Single Arm. Each keeps its own history.
+const cSet=x=>!!x&&x.type==='wr'&&!isMachine(x)&&!isSmith(x)&&!isAsst(x)&&catOf(x)==='Cable'&&!isLeg(x);
+const setupOf=x=>x.joined?'joined':x.single?'single':'two';
+const baseOf=x=>(x.single||x.joined)?(S.exercises.find(p=>p.id===x.parent)||x):x;
+function joinedFor(b){let v=S.exercises.find(y=>y.joined&&y.parent===b.id);if(!v){v=JSON.parse(JSON.stringify(b));v.id=uid();v.name=b.name+' – Joined Cables';v.parent=b.id;v.joined=true;delete v.single;S.exercises.push(v)}return v}
 const isLeg=x=>/legs|glutes|quads|hamstrings|calves|adductors|abductors/i.test(x.muscle||'');
 const plSide=pl=>Object.keys(pl||{}).reduce((n,k)=>n+(+k)*pl[k],0);
 const plMult=(x,s)=>barish(x)?2:((x.single||(s&&s.side))?1:2);
@@ -1346,9 +1352,9 @@ function segModal(ei,si,k){
  const el=$('#sgn');if(el)el.focus();
 }
 function togglesHTML(x,eb,ei,e){
- const sOk=singleOk(x),pOk=plateOk(x,eb),cOk=isCable(x)&&e,aOk=isAsst(x)||x.type==='bw',gOk=gripOk(x)&&e;if(!sOk&&!pOk&&!cOk&&!aOk&&!gOk)return '';
+ const cS=cSet(x),sOk=singleOk(x)&&!cS,pOk=plateOk(x,eb),cOk=isCable(x)&&e,aOk=isAsst(x)||x.type==='bw',gOk=gripOk(x)&&e;if(!cS&&!sOk&&!pOk&&!cOk&&!aOk&&!gOk)return '';
  const leg=isLeg(x);
- return `<div class="trow">${sOk?`<button class="tgl ${x.single?'on':''}" data-a="sgl" data-ei="${ei}" data-want="${x.single?'both':'one'}" aria-pressed="${!!x.single}">${x.single?(leg?'Single leg':'Single arm'):(leg?'Both legs':'Both arms')}</button>`:''}${pOk?`<button class="tgl ${x.pm?'on':''}" data-a="pmode" data-ei="${ei}" data-v="${x.pm?'0':'1'}" aria-pressed="${!!x.pm}">${x.pm?'Plates':'Weight'}</button>`:''}</div>${cOk?`<div class="trow" style="align-items:center;gap:8px">${handleSel(e,ei)}</div>`:''}${aOk?`<div class="trow"><button class="tgl ${bodyW()?'':'on'}" data-a="bwset">Body Weight: ${bodyW()?bodyW()+' '+unit():'Not Set'}</button></div>`:''}${gOk?`<div class="trow" style="align-items:center;gap:8px">${gripSel(e,ei)}</div>`:''}`;
+ return `<div class="trow">${cS?[['two','Two Handles'],['joined','Joined'],['single','Single Arm']].map(([v,l])=>`<button class="tgl ${setupOf(x)===v?'on':''}" data-a="csetup" data-ei="${ei}" data-v="${v}" aria-pressed="${setupOf(x)===v}">${l}</button>`).join(''):''}${sOk?`<button class="tgl ${x.single?'on':''}" data-a="sgl" data-ei="${ei}" data-want="${x.single?'both':'one'}" aria-pressed="${!!x.single}">${x.single?(leg?'Single leg':'Single arm'):(leg?'Both legs':'Both arms')}</button>`:''}${pOk?`<button class="tgl ${x.pm?'on':''}" data-a="pmode" data-ei="${ei}" data-v="${x.pm?'0':'1'}" aria-pressed="${!!x.pm}">${x.pm?'Plates':'Weight'}</button>`:''}</div>${cOk?`<div class="trow" style="align-items:center;gap:8px">${handleSel(e,ei)}</div>`:''}${aOk?`<div class="trow"><button class="tgl ${bodyW()?'':'on'}" data-a="bwset">Body Weight: ${bodyW()?bodyW()+' '+unit():'Not Set'}</button></div>`:''}${gOk?`<div class="trow" style="align-items:center;gap:8px">${gripSel(e,ei)}</div>`:''}`;
 }
 function variantFor(x){
  if(x.single)return S.exercises.find(p=>p.id===x.parent)||null;
@@ -1898,6 +1904,8 @@ document.addEventListener('click',e=>{
    en.sets.push(ns);save();renderSheet();break}
   case 'sgl':{const en=w.entries[+d.ei],x=ex(en.ex);if((d.want==='one')===!!x.single)break;const v=variantFor(x);if(!v){toast('Original exercise not found');break}
    v.pm=x.pm;en.ex=v.id;en.sets.forEach((s,i)=>{if(v.single)s.side=s.side||(i%2?'R':'L');else delete s.side});plApply(en);trayAt=null;save();renderSheet();break}
+  case 'csetup':{const en=w.entries[+d.ei],x=ex(en.ex);if(setupOf(x)===d.v)break;const b=baseOf(x),v=d.v==='two'?b:d.v==='single'?variantFor(b):joinedFor(b);if(!v){toast('Original exercise not found');break}
+   en.ex=v.id;en.sets.forEach((t,i)=>{if(v.single)t.side=t.side||(i%2?'R':'L');else delete t.side});plApply(en);trayAt=null;save();renderSheet();break}
   case 'pmode':{const en=w.entries[+d.ei],x=S.exercises.find(x=>x.id===en.ex);if(x){x.pm=d.v==='1'}trayAt=null;save();renderSheet();break}
   case 'tray':{const k={ei:+d.ei,si:+d.si};trayAt=(trayAt&&trayAt.ei===k.ei&&trayAt.si===k.si)?null:k;renderSheet();break}
   case 'tray-x':trayAt=null;renderSheet();break;
