@@ -214,6 +214,7 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .shead2{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:14px}
 .shead2 b{flex:none;font-size:13px}
 .shead3{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.hic{width:24px;height:24px;flex:none}.hbtn{display:flex;align-items:center;gap:8px;border:0;cursor:pointer}.hbtn span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mi.hrow{display:flex;align-items:center;gap:12px}.hrow.sel{color:var(--ac);font-weight:800}.hgrp{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--mut)}
 .bsel2{flex:1;min-width:0;height:32px;background:var(--stv);color:var(--stx);border-radius:8px;padding:0 9px;font-size:16px;font-weight:700;text-align:left;text-align-last:left}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .cell{position:relative;min-width:0}
@@ -890,7 +891,7 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:52,title:'CoreFX Handles',notes:[['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
+const RELEASE={v:52,title:'CoreFX Handles',notes:[['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
  ['Start Weight','Leg press, T-bar row and Smith machines have a Start Weight in Machine Settings, the empty weight of the machine. Open the settings to see it. When it is filled in, the weight box becomes the plates you add and Lift counts the start weight in each set total, so volume and records include it. Common brands are filled in for you. Change it any time.'],
  ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
@@ -1291,11 +1292,49 @@ function sideBtns(ei,si){
 }
 const HANDLE_GROUPS=[['Common',['Straight Bar','EZ Curl Bar','Rope','V-Bar','Lat Pulldown Bar','Neutral Grip Pulldown Bar','Multi-Grip Bar','Rotating Straight Bar','Close Grip Row Handle','V-Handle (Double D)','Single D-Handle','Stirrup Handle','Ankle Cuff','Wrist Cuff']],['CoreFX',['CoreFX Lat Pull Narrow Handle','CoreFX Lat Pull Middle Grip Handle','CoreFX Lat Pull Middle Outside Handle','CoreFX Lat Pull Wide Outside Handle','CoreFX Underhand Grip Lat Pull Handle','CoreFX Triceps Pushdown Handle','CoreFX Triceps Wide Pushdown Handle','CoreFX Biceps Pull Up Handle']]];
 const ALL_HANDLES=HANDLE_GROUPS.reduce((a,g)=>a.concat(g[1]),[]);
+// Handle icons: simple line drawings by shape (not product photos). Matched by words in the handle name.
+const RING='<circle cx="12" cy="3.5" r="1.8"/><path d="M12 5.3V9"/>';
+const HIC={
+ straight:RING+'<rect x="2.5" y="10" width="19" height="5" rx="2.5"/>',
+ ez:RING+'<path d="M3 17c3-7 6-6 9-2s6 3 9-4" stroke-width="3.4"/>',
+ rope:RING+'<path d="M12 9L7 15M12 9l5 6"/><circle cx="6" cy="18" r="2.6"/><circle cx="18" cy="18" r="2.6"/>',
+ vbar:RING+'<path d="M12 9L5 17M12 9l7 8"/><rect x="2" y="17" width="6" height="3.5" rx="1.7"/><rect x="16" y="17" width="6" height="3.5" rx="1.7"/>',
+ latbar:RING+'<path d="M3 20l3.5-9.5h11L21 20" stroke-width="3.2"/>',
+ latm:RING+'<path d="M6 20l2-9.5h8L18 20" stroke-width="3.2"/>',
+ latn:RING+'<path d="M8.5 20l1-9.5h5l1 9.5" stroke-width="3.2"/>',
+ under:RING+'<path d="M5 20l2.5-9.5h9L19 20" stroke-width="3.2"/><path d="M12 12.5v5M9.8 14.7L12 12.5l2.2 2.2" stroke-width="1.6"/>',
+ neutral:RING+'<path d="M5 9h14"/><path d="M7 9.5V21M17 9.5V21" stroke-width="3.4"/>',
+ multi:RING+'<rect x="2.5" y="10" width="19" height="5" rx="2.5"/><path d="M7 12.5h.01M12 12.5h.01M17 12.5h.01" stroke-width="3"/>',
+ rotating:'<circle cx="12" cy="3.5" r="1.5"/><path d="M12 5v2.5"/><circle cx="12" cy="9.8" r="2.2"/><rect x="2.5" y="14" width="19" height="5" rx="2.5"/>',
+ closerow:RING+'<path d="M12 9L6.5 19M12 9l5.5 10M6.5 19h11" stroke-width="2.6"/>',
+ push:RING+'<path d="M7 18l1.5-7.5h7L17 18" stroke-width="3.2"/>',
+ pushw:RING+'<path d="M3.5 18l2.5-7.5h12l2.5 7.5" stroke-width="3.2"/>',
+ pull:RING+'<path d="M6 10h12"/><path d="M7 10.5V20M17 10.5V20" stroke-width="3.4"/><path d="M7 15h10" stroke-width="1.6"/>',
+ doubled:'<path d="M3 6h4.5a6 6 0 0 1 0 12H3z"/><path d="M13 6h4.5a5.2 5.2 0 0 1 0 12H13z"/>',
+ singled:'<path d="M6 5h5a7 7 0 0 1 0 14H6z"/>',
+ stirrup:'<path d="M6 3v10a6 6 0 0 0 12 0V3"/><path d="M5 3h14"/>',
+ cuff:'<ellipse cx="12" cy="14" rx="8" ry="6"/><rect x="9.5" y="2.5" width="5" height="4" rx="1.2"/><path d="M12 6.5V8"/>',
+ other:RING+'<rect x="6" y="9" width="12" height="9" rx="3"/>'
+};
+function hKey(n){n=String(n||'');
+ if(/ankle|wrist|cuff/i.test(n))return 'cuff';if(/rope/i.test(n))return 'rope';if(/ez curl/i.test(n))return 'ez';if(/rotating/i.test(n))return 'rotating';
+ if(/multi/i.test(n))return 'multi';if(/neutral/i.test(n))return 'neutral';if(/double d|v-handle/i.test(n))return 'doubled';if(/d-handle/i.test(n))return 'singled';
+ if(/stirrup/i.test(n))return 'stirrup';if(/close grip row/i.test(n))return 'closerow';if(/v-bar/i.test(n))return 'vbar';
+ if(/wide pushdown/i.test(n))return 'pushw';if(/pushdown/i.test(n))return 'push';if(/biceps pull up/i.test(n))return 'pull';
+ if(/underhand/i.test(n))return 'under';if(/narrow/i.test(n))return 'latn';if(/middle/i.test(n))return 'latm';if(/wide|lat pull/i.test(n))return 'latbar';
+ if(/straight/i.test(n))return 'straight';return 'other'}
+const hIcon=n=>`<svg class="hic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HIC[hKey(n)]}</svg>`;
+function openHandlePicker(ei){
+ const en=S.active&&S.active.entries[ei];if(!en)return;const cur=en.handle||'',mine=(S.handles||[]).filter(h=>!ALL_HANDLES.includes(h));
+ const row=(v,l,ic)=>`<button class="mi hrow ${v===cur?'sel':''}" data-a="handle-set" data-ei="${ei}" data-v="${esc(v)}">${ic}<span style="flex:1;min-width:0">${esc(l)}</span>${v===cur?'<span>✓</span>':''}</button>`;
+ const known=ALL_HANDLES.includes(cur)||mine.includes(cur);
+ modal(`<h3>Handle</h3>${row('','Not Set',hIcon(''))}${HANDLE_GROUPS.map(g=>`<div class="hgrp">${esc(g[0])}</div>${g[1].map(h=>row(h,h,hIcon(h))).join('')}`).join('')}${mine.length||(cur&&!known)?`<div class="hgrp">My Handles</div>${(cur&&!known?[cur]:[]).concat(mine).map(h=>row(h,h,hIcon(h))).join('')}`:''}<button class="mi hrow" data-a="handle-other" data-ei="${ei}">${hIcon('')}<span>Other…</span></button><button class="full" data-a="close" style="margin-top:12px">Cancel</button>`);
+}
 function handleSel(e,ei){
  const cur=e.handle||'',mine=(S.handles||[]).filter(h=>!ALL_HANDLES.includes(h));
  const o=v=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(v)}</option>`;
  const known=ALL_HANDLES.includes(cur)||mine.includes(cur);
- return `<span class="sm mut">Handle</span><select class="bsel2" style="flex:1;min-width:0" data-f="handle" data-ei="${ei}"><option value="">Not Set</option>${HANDLE_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(o).join('')}</optgroup>`).join('')}${mine.length?`<optgroup label="My Handles">${mine.map(o).join('')}</optgroup>`:''}${cur&&!known?o(cur):''}<option value="__other">Other…</option></select>`;
+ return `<span class="sm mut">Handle</span><button class="bsel2 hbtn" data-a="handle-pick" data-ei="${ei}">${hIcon(cur)}<span>${cur?esc(cur):'Not Set'}</span></button>`;
 }
 function openHandleModal(ei){
  modal(`<h3>New Handle</h3><input id="hn" placeholder="Handle Name" autocapitalize="words"><div class="row" style="margin-top:12px"><button class="grow" data-a="handle-cancel">Cancel</button><button class="pri grow" data-a="handle-save" data-ei="${ei}">Save</button></div>`);
@@ -1876,6 +1915,9 @@ document.addEventListener('click',e=>{
   case 'dur-save':{const ms=Math.round((num($('#duh').value)*60+num($('#dum').value))*60000);if(ms<=0){toast('Enter a time above zero');break}S.active.durMs=ms;save();closeModal();renderSheet();renderMini();break}
   case 'dur-live':delete S.active.durMs;save();closeModal();renderSheet();renderMini();break;
   case 'bwsave':{const v=num($('#bwi').value);if(v>0){S.settings.bw=v;S.settings.bwAt=Date.now();if(S.active)S.active.entries.forEach(en=>{if(isAsst(ex(en.ex)))en.sets.forEach(t=>{if(!t.done&&t.as!==''&&t.as!=null)asApply(t)})})}save();closeModal();renderSheet();break}
+  case 'handle-pick':openHandlePicker(+d.ei);break;
+  case 'handle-set':{const en=w.entries[+d.ei];if(en){en.handle=d.v||'';save()}closeModal();renderSheet();break}
+  case 'handle-other':openHandleModal(+d.ei);break;
   case 'handle-cancel':closeModal();renderSheet();break;
   case 'seg-add':{const st=w.entries[+d.ei].sets[+d.si];if(!(+st.b>0)){toast('Enter Reps First');break}segModal(+d.ei,+d.si,'');break}
   case 'seg-edit':segModal(+d.ei,+d.si,d.k);break;
