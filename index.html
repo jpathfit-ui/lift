@@ -158,15 +158,39 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .ecard.ss{border-left:6px solid var(--ssc)}
 .ename{font-size:17px;font-weight:800;color:var(--ac)}
 .sspill{display:inline-block;background:var(--ssc);color:#fff;border-radius:20px;padding:1px 9px;font-size:10px;font-weight:700;margin-left:8px;vertical-align:middle}
-.sethead,.setrow{display:grid;gap:8px;align-items:center;margin:6px 0}
-.sethead{color:var(--mut);font-size:12px;font-weight:700;text-align:center}
+.sethead,.setrow{display:grid;gap:5px;align-items:center;margin:6px 0}
+.sethead{color:var(--mut);font-size:11px;font-weight:700;text-align:center}
 .setrow{border-radius:12px;padding:3px 0}
 .setrow.done{background:#2ecc7126}
 .setrow input{text-align:center;font-weight:700;font-size:16px;padding:11px 2px}
-.setrow input.rir{background:var(--acbg);color:var(--ac)}
+.setrow .rir{background:var(--acbg);color:var(--ac);text-align:center;font-weight:700;font-size:16px;padding:11px 0;min-width:0}
+.setrow .rir.sel{box-shadow:inset 0 0 0 2px var(--ac)}
+#kp{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0003;padding:7px 7px calc(7px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr) 1.35fr;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#kp button{height:46px;padding:0;font-size:21px;font-weight:700;border-radius:10px;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+#kp button:active{opacity:1;background:var(--ac);color:#fff}
+#kp .kn{background:var(--ac);color:#fff;font-size:16px}
+#kp .ku{color:var(--mut)}
+#sheet.kpo{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+.setrow input.kpa{box-shadow:inset 0 0 0 2px var(--ac)}.setrow input.kpa.fresh{color:var(--mut)}
+.rird{--c:var(--zl);border:1.5px solid var(--c);border-radius:12px;padding:10px 10px 12px;margin:6px 0 10px;background:var(--card);transition:border-color .2s}
+[data-theme=dark] .rird{--c:var(--zd)}
+.rirt{display:flex;align-items:center;justify-content:center;position:relative;min-height:28px;font-size:13px;font-weight:700;color:var(--mut)}
+.rirt b{color:var(--c);margin-left:5px;text-transform:uppercase;letter-spacing:.3px}
+.rirt button{position:absolute;right:0;top:0;padding:5px 8px;font-size:13px;background:none;color:var(--mut)}
+.rirw{position:relative;margin-top:4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
+.rirb{position:absolute;left:50%;top:0;width:50px;height:58px;margin-left:-25px;border:2px solid var(--c);border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);pointer-events:none;transition:border-color .2s,background .2s}
+.rirk{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.rirk::-webkit-scrollbar{display:none}
+.rirk::before,.rirk::after{content:"";flex:0 0 calc(50% - 24px)}
+.rirk button{flex:0 0 48px;width:48px;height:58px;padding:9px 0 0;border-radius:0;background:linear-gradient(var(--mut),var(--mut)) 50% 38px/2px 13px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 1.5px,transparent 1.5px 9.6px) 4px 41px/100% 7px no-repeat;color:var(--mut);font-size:16px;font-weight:600;line-height:20px;display:flex;align-items:flex-start;justify-content:center;scroll-snap-align:center}
+.rirk button.on{color:var(--tx);font-size:19px;font-weight:800;background:linear-gradient(var(--c),var(--c)) 50% 38px/2px 13px no-repeat}
+.rirf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.rirf span{font-size:13px;color:var(--mut);min-width:0}
+.rirf button{background:var(--c);color:#fff;font-weight:700;flex:none}
+[data-theme=dark] .rirf button{color:#0b0d10}
 .sn{font-weight:800;font-size:16px;background:none;padding:10px 0;color:var(--tx)}
 .sn.W{color:#f0a020}.sn.T{color:#12b3a8}.sn svg{width:22px;height:22px;display:block;margin:0 auto}.sn.D{color:#9b59ff}.sn.F{color:var(--bad)}
-.prev{background:none;color:var(--mut);font-size:14px;padding:8px 0;font-weight:600}
+.prev{background:none;color:var(--mut);font-size:14px;padding:4px 0;font-weight:600;white-space:normal;line-height:1.25}
 .chk{width:100%;padding:9px 0;background:var(--card2);color:var(--mut);display:flex;justify-content:center}
 .chk.on{background:var(--ok);color:#fff}
 .rel{display:flex;align-items:center;gap:10px;margin:2px -16px 6px;padding:12px 16px;background:var(--acbg);color:var(--stx)}
@@ -900,7 +924,7 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:54,title:'Plates, Time And Finish',notes:[['Workout Time Window','Tap the timer to open a small window with a Minutes wheel. Roll to a number or tap it to type. Hours and minutes show underneath. The keyboard stays down until you tap the number.'],['Slimmer Plate Tray','Plates show on the bar in the order you add them, so 45, 25, 10, 45 looks the way you loaded it. A new set starts with the last set\'s plates and you add on top. All plate bubbles are one size. Tick the set to close the tray. Bar has a small arrow.'],['Finish At The Bottom','A Finish Workout button now sits at the bottom of the workout, above Add Exercises.'],['Drop-Down Arrows','Plates or Weight, and Both or Single arm and leg, show a small arrow and open a choice.'],['Fixes','RIR clears when you tap it, like weight and reps. The finish summary now scrolls to the bottom with the PR card open. This Updates window has an X at the top.'],['Dip Grip','Dips now have a Grip choice: Standard, Close or Wide. Lift remembers it for next time, like pull up grips.'],['Cable Setup','Cable exercises have a Setup choice: Two Handles, Joined (both cables on one handle) or Single Arm. Each keeps its own history. Lift logs the pin weight you enter and does not adjust it for single arm.'],['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
+const RELEASE={v:55,title:'RIR Dial And Number Pad',notes:[['RIR Dial','Tap the RIR box to open a dial under the set. Slide or tap to pick, in half steps up to 5, then 6 to 10. The color and label show the zone: Failure, Near Failure, Hard, Optimal, Moderate or Easy. The button logs the set with that RIR in one tap. Clear removes it.'],['Smaller Number Pad','Weight and reps now use a compact number pad in Lift, in place of the big phone keyboard. Next goes from weight to reps to the RIR dial. The first number you tap replaces the old one.'],['Wider Weight Box','The weight box no longer shrinks and cuts off numbers when a previous set is showing.'],['Workout Time Window','Tap the timer to open a small window with a Minutes wheel. Roll to a number or tap it to type. Hours and minutes show underneath. The keyboard stays down until you tap the number.'],['Slimmer Plate Tray','Plates show on the bar in the order you add them, so 45, 25, 10, 45 looks the way you loaded it. A new set starts with the last set\'s plates and you add on top. All plate bubbles are one size. Tick the set to close the tray. Bar has a small arrow.'],['Finish At The Bottom','A Finish Workout button now sits at the bottom of the workout, above Add Exercises.'],['Drop-Down Arrows','Plates or Weight, and Both or Single arm and leg, show a small arrow and open a choice.'],['Fixes','The finish summary now scrolls to the bottom with the PR card open. This Updates window has an X at the top.'],['Dip Grip','Dips now have a Grip choice: Standard, Close or Wide. Lift remembers it for next time, like pull up grips.'],['Cable Setup','Cable exercises have a Setup choice: Two Handles, Joined (both cables on one handle) or Single Arm. Each keeps its own history. Lift logs the pin weight you enter and does not adjust it for single arm.'],['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
  ['Start Weight','Leg press, T-bar row and Smith machines have a Start Weight in Machine Settings, the empty weight of the machine. Open the settings to see it. When it is filled in, the weight box becomes the plates you add and Lift counts the start weight in each set total, so volume and records include it. Common brands are filled in for you. Change it any time.'],
  ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
@@ -1172,7 +1196,7 @@ function ssIndex(w,g){const gs=[];w.entries.forEach(e=>{if(e.ss&&!gs.includes(e.
 const rirOn=()=>S.settings.rir!==false;
 const rirFor=t=>rirOn()&&t!=='time'&&t!=='dist';
 const repT=t=>TYPES[t]&&TYPES[t].b==='REPS';
-function cols(t){return (TYPES[t].a?'38px 1fr 1fr 1fr':'38px 1fr 1fr')+(rirFor(t)?' 46px':'')+(repT(t)?' 80px':' 44px')}
+function cols(t){return (TYPES[t].a?'34px minmax(0,1fr) minmax(0,1.2fr) minmax(0,.9fr)':'34px minmax(0,1fr) minmax(0,1fr)')+(rirFor(t)?' 46px':'')+(repT(t)?' 80px':' 44px')}
 function segsHTML(x,s,ei,si){
  if(!repT(x.type)||!s.x||!s.x.length)return '';
  const tot=Math.round(+s.b||0),first=tot-s.x.reduce((a,n)=>a+n,0);
@@ -1283,7 +1307,91 @@ function ldApply(en,s){const x=ex(en.ex),sw=swOf(en,x);if(sw==null)return;s.st=s
 const ldShown=(s,sw)=>s.ld!=null?s.ld:(hasVal(s.a)?String(Math.max(0,r2(num(s.a)-(s.st!=null?num(s.st):sw)))):'');
 const plBase=(e,x)=>swOf(e,x)!=null?swOf(e,x):smithW(x)?smithBase(e,x):barLike(x)?(e.bar!=null?e.bar:(x.bar!=null?x.bar:(unit()==='kg'?20:45))):(e.start!=null?e.start:(x.start||0));
 function plApply(en){const x=ex(en.ex);en.sets.forEach(s=>{if(s.pl&&Object.keys(s.pl).length)s.a=String(Math.round((plBase(en,x)+plMult(x,s)*plSide(s.pl))*100)/100)})}
-let trayAt=null;
+let trayAt=null,rirAt=null;
+// RIR dial. Zones follow the hard (3 or less) and easy (6 or more) set rules in effort().
+const RIRV=['0','0.5','1','1.5','2','2.5','3','3.5','4','4.5','5','6','7','8','9','10'];
+const rirZone=v=>{v=num(v);return v<=0?['Failure','#d92d20','#ff6b6b']:v<1?['Near Failure','#c2410c','#fb923c']:v<2?['Hard','#a16207','#facc15']:v<=3?['Optimal','#15803d','#22c55e']:v<6?['Moderate','#1d4ed8','#60a5fa']:['Easy','#7e22ce','#c084fc']};
+const rirIdx=v=>{let b=0;RIRV.forEach((r,i)=>{if(Math.abs(num(r)-num(v))<Math.abs(num(RIRV[b])-num(v)))b=i});return b};
+// Where the dial rests: this set's RIR, else the set above, else last session, else 2. Nothing is saved until it is moved or logged.
+function rirStart(e,si,p){const s=e.sets[si];if(hasVal(s.r))return rirIdx(s.r);for(let k=si-1;k>=0;k--){const t=e.sets[k];if(isWT(t.t)&&!isWT(s.t))continue;if(hasVal(t.r))return rirIdx(t.r)}return rirIdx(p&&hasVal(p.r)?p.r:2)}
+const rirBtn=(s,nth,v)=>s.done?`Save ${v} RIR`:`✓ Log ${nth} · ${v} RIR`;
+function rirHTML(e,ei,si,x,p){
+ const s=e.sets[si],i=rirStart(e,si,p),v=RIRV[i],z=rirZone(v),at=`data-ei="${ei}" data-si="${si}"`,nth=s.t?(tg(s.t)==='Feeler'?'Feeler':'Set'):'Set '+setNums(e.sets)[si]+(s.side||'');
+ return `<div class="rird" ${at} data-i="${i}" data-nth="${nth}" style="--zl:${z[1]};--zd:${z[2]}"><div class="rirt">RIR:<b>${z[0]}</b>${hasVal(s.r)?`<button data-a="rir-clr" ${at}>Clear</button>`:''}</div>
+ <div class="rirw"><div class="rirb"></div><div class="rirk">${RIRV.map((r,k)=>`<button data-a="rir-pick" ${at} data-k="${k}" class="${k===i?'on':''}" aria-label="${r} reps in reserve, ${rirZone(r)[0]}">${r}</button>`).join('')}</div></div>
+ <div class="rirf"><span>${p?`Last: ${esc(compact(x.type,p))}${hasVal(p.r)?' @ '+esc(p.r)+' RIR':''}`:''}</span><button data-a="rir-log" ${at}>${rirBtn(s,nth,v)}</button></div></div>`;
+}
+// Compact number pad for the set boxes on touch screens, in place of the phone's keyboard.
+// kpAt.old is the value before typing: the first key replaces it, and leaving the box empty brings it back.
+const KP=matchMedia('(pointer:coarse)').matches;
+let kpAt=null;
+const kpEl=()=>kpAt&&document.querySelector(`#sheet .setrow input[data-f="set"][data-ei="${kpAt.ei}"][data-si="${kpAt.si}"][data-k="${kpAt.k}"]`);
+const kpPut=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
+const kpNextEl=el=>{const l=[...el.closest('.setrow').querySelectorAll('input[data-f="set"],button.rir')];return l[l.indexOf(el)+1]||null};
+function kpInit(){
+ if(!KP)return;
+ document.querySelectorAll('#sheet .setrow input[data-f="set"]').forEach(i=>{i.type='text';i.readOnly=true;i.setAttribute('inputmode','none')});
+ const el=kpEl();if(el)kpMark(el);else if(kpAt)kpClose();
+}
+function kpMark(el){el.classList.add('kpa');el.classList.toggle('fresh',kpAt.fresh)}
+function kpOpen(el){
+ kpClose();kpAt={ei:el.dataset.ei,si:el.dataset.si,k:el.dataset.k,old:el.value,fresh:true};kpMark(el);
+ const nx=kpNextEl(el),b=document.createElement('div');b.id='kp';b.setAttribute('role','group');b.setAttribute('aria-label','Number pad');
+ const key=(v,l,c,a)=>`<button data-kp="${v}"${c?` class="${c}"`:''}${a?` aria-label="${a}"`:''}>${l}</button>`;
+ const bk='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>';
+ const dn='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+ b.innerHTML=['1','2','3','4','5'].map(v=>key(v,v)).join('')+key('del',bk,'','Delete')+key('next',!nx?'Done':nx.tagName==='BUTTON'?'RIR':'Next','kn')+['6','7','8','9','0','.'].map(v=>key(v,v,'',v==='.'?'Decimal point':'')).join('')+key('hide',dn,'ku','Hide number pad');
+ document.body.appendChild(b);
+ const sh=$('#sheet');sh.classList.add('kpo');
+ const over=el.closest('.setrow').getBoundingClientRect().bottom+12-b.getBoundingClientRect().top;if(over>0)sh.scrollTop+=over;
+}
+function kpClose(){
+ const b=document.getElementById('kp');if(b)b.remove();const sh=$('#sheet');if(sh)sh.classList.remove('kpo');
+ if(!kpAt)return;const el=kpEl(),old=kpAt.old;
+ if(el){const v=el.value.replace(/\.$/,'');if(v==='')kpPut(el,old);else if(v!==el.value)kpPut(el,v);el.classList.remove('kpa','fresh')}
+ kpAt=null;
+}
+function kpKey(v){
+ const el=kpEl();if(!el){kpClose();return}
+ if(v==='hide'){kpClose();return}
+ if(v==='next'){const n=kpNextEl(el);if(!n)kpClose();else if(n.tagName==='BUTTON'){kpClose();n.click()}else kpOpen(n);return}
+ let c=kpAt.fresh?'':el.value;
+ if(v==='del')c=c.slice(0,-1);
+ else if(v==='.'){if(c.includes('.'))return;c=(c||'0')+'.'}
+ else if(c.replace('.','').length<6)c=(c==='0'?'':c)+v;
+ kpAt.fresh=false;kpPut(el,c);kpMark(el);
+}
+if(KP){
+ // Runs before every other click handler, so a tap elsewhere settles the typed number first
+ document.addEventListener('click',e=>{
+  const kb=e.target.closest('#kp');if(kb){const b=e.target.closest('[data-kp]');e.stopPropagation();if(b)kpKey(b.dataset.kp);return}
+  const i=e.target.closest('#sheet .setrow input[data-f="set"]');
+  if(i){if(i!==kpEl())kpOpen(i);return}
+  kpClose();
+ },true);
+ document.addEventListener('mousedown',e=>{if(e.target.closest('#kp,#sheet .setrow input[data-f="set"]'))e.preventDefault()});
+}
+let rirSaveT=null;
+// Move the dial to notch i and store it on the set, without redrawing the sheet mid-scroll
+function rirSet(box,i){
+ const en=S.active&&S.active.entries[+box.dataset.ei],s=en&&en.sets[+box.dataset.si];if(!s)return;
+ const v=RIRV[i],z=rirZone(v);
+ if(+box.dataset.i!==i&&navigator.vibrate)try{navigator.vibrate(6)}catch(_){}
+ box.dataset.i=i;s.r=v;
+ box.style.setProperty('--zl',z[1]);box.style.setProperty('--zd',z[2]);
+ box.querySelector('.rirt b').textContent=z[0];
+ box.querySelectorAll('.rirk button').forEach((b,k)=>b.classList.toggle('on',k===i));
+ box.querySelector('[data-a="rir-log"]').textContent=rirBtn(s,box.dataset.nth,v);
+ const c=document.querySelector(`#sheet .setrow .rir[data-ei="${box.dataset.ei}"][data-si="${box.dataset.si}"]`);
+ if(c){c.textContent=v;c.setAttribute('aria-label','Reps In Reserve, '+v)}
+ clearTimeout(rirSaveT);rirSaveT=setTimeout(save,250);
+}
+function rirInit(){
+ const box=$('#sheet .rird');if(!box)return;const k=box.querySelector('.rirk');
+ k.scrollLeft=+box.dataset.i*48;
+ k.addEventListener('scroll',()=>{const i=Math.max(0,Math.min(RIRV.length-1,Math.round(k.scrollLeft/48)));if(box._goal!=null){if(i===box._goal)box._goal=null;return}if(i!==+box.dataset.i)rirSet(box,i)},{passive:true});
+ k.addEventListener('touchstart',()=>{box._goal=null},{passive:true});
+}
 // Plates in the order they were tapped (s.plh). Falls back to heaviest-first when the order is missing or out of step with the counts.
 function plOrdList(s,P){const cnt=s.pl||{},need={};let tot=0;Object.keys(cnt).forEach(k=>{need[k]=cnt[k];tot+=cnt[k]});let h=(s.plh||[]).map(String);const ok=h.length===tot&&h.every(p=>{need[p]=(need[p]||0)-1;return need[p]>=0});if(!ok){h=[];P.forEach(p=>{for(let k=0;k<(cnt[p]||0);k++)h.push(String(p))})}return h}
 function plateViz(x,s,cnt,P,vh){
@@ -1401,7 +1509,7 @@ function vEntry(w,e,ei){
   const pm=!!x.pm&&plateOk(x,eb);
   const son=startOn(e,x)?swOf(e,x):0;
   let n=0;
-  const hd=`<div class="sethead" style="grid-template-columns:${cols(x.type)}"><span>SET</span><span>PREVIOUS</span>${T.a?`<span>${isAsst(x)?'ASSIST ('+unit().toUpperCase()+')':((T.a==='WEIGHT'||T.a==='+WEIGHT')?(son?'ADDED':T.a)+' ('+unit().toUpperCase()+')':T.a)}</span>`:''}<span>${T.b}</span>${rirFor(x.type)?'<span>RIR</span>':''}<span></span></div>`;
+  const hd=`<div class="sethead" style="grid-template-columns:${cols(x.type)}"><span>SET</span><span>PREV</span>${T.a?`<span>${isAsst(x)?'ASSIST ('+unit().toUpperCase()+')':((T.a==='WEIGHT'||T.a==='+WEIGHT')?(son?'ADDED':T.a)+' ('+unit().toUpperCase()+')':T.a)}</span>`:''}<span>${T.b}</span>${rirFor(x.type)?'<span>RIR</span>':''}<span></span></div>`;
   const nums=setNums(e.sets);
   const rows=e.sets.map((s,si)=>{
    const lab=s.t==='T'?HAND:(s.t||(nums[si]+(s.side||''))),p=prev[si];
@@ -1409,11 +1517,11 @@ function vEntry(w,e,ei){
    const wcell=T.a?(isAsst(x)?`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="as" placeholder="–" value="${esc(s.as??'')}">`:(pm&&!s.kb)?`<button class="wfld ${here?'sel':''}" data-a="tray" data-ei="${ei}" data-si="${si}">${s.a!==''&&s.a!=null?esc(s.a):'–'}</button>`:son?`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="ld" placeholder="–" value="${esc(ldShown(s,son))}">`:`<input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="a" value="${esc(s.a)}">`):'';
    return `${here?trayHTML(e,ei,si,x):''}<div class="swrap"><button class="sdelb" data-a="sdel" data-ei="${ei}" data-si="${si}" aria-label="Delete set">Delete</button><div class="setrow ${s.done?'done':''}" style="grid-template-columns:${cols(x.type)}">
    <button class="sn ${s.t||''}" data-a="settype" data-ei="${ei}" data-si="${si}">${lab}</button>
-   <button class="prev" data-a="prevfill" data-ei="${ei}" data-si="${si}">${p?esc(compact(x.type,p)):'–'}</button>
+   <button class="prev" data-a="prevfill" data-ei="${ei}" data-si="${si}">${p?esc(compact(x.type,p).replace(' '+unit(),'')):'–'}</button>
    ${wcell}
    <input type="number" inputmode="decimal" data-f="set" data-ei="${ei}" data-si="${si}" data-k="b" value="${esc(s.b)}">
-   ${rirFor(x.type)?`<input type="number" inputmode="numeric" class="rir" placeholder="–" aria-label="Reps In Reserve" data-f="set" data-ei="${ei}" data-si="${si}" data-k="r" value="${esc(s.r||'')}">`:''}
-   ${repT(x.type)?`<div class="chkw"><button class="plusb" data-a="seg-add" data-ei="${ei}" data-si="${si}" aria-label="Add more reps to this set">+</button><button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button></div>`:`<button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button>`}</div></div>${segsHTML(x,s,ei,si)}${asNote(x,s)}${son&&hasVal(s.a)?`<div class="segs"><span>${s.st!=null?s.st:son} + ${ldShown(s,son)} = ${s.a} ${unit()} total</span></div>`:''}`}).join('');
+   ${rirFor(x.type)?`<button class="rir ${rirAt&&rirAt.ei===ei&&rirAt.si===si?'sel':''}" data-a="rir-dial" data-ei="${ei}" data-si="${si}" aria-label="Reps In Reserve${hasVal(s.r)?', '+esc(s.r):', not set'}" aria-expanded="${!!(rirAt&&rirAt.ei===ei&&rirAt.si===si)}">${hasVal(s.r)?esc(s.r):'–'}</button>`:''}
+   ${repT(x.type)?`<div class="chkw"><button class="plusb" data-a="seg-add" data-ei="${ei}" data-si="${si}" aria-label="Add more reps to this set">+</button><button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button></div>`:`<button class="chk ${s.done?'on':''}" data-a="done" data-ei="${ei}" data-si="${si}">${IC.chk}</button>`}</div></div>${rirFor(x.type)&&rirAt&&rirAt.ei===ei&&rirAt.si===si?rirHTML(e,ei,si,x,p):''}${segsHTML(x,s,ei,si)}${asNote(x,s)}${son&&hasVal(s.a)?`<div class="segs"><span>${s.st!=null?s.st:son} + ${ldShown(s,son)} = ${s.a} ${unit()} total</span></div>`:''}`}).join('');
   body=`${son?`<div class="sm mut" style="margin:2px 2px 4px">Start weight ${son} ${unit()} is added to each set.</div>`:''}${hd}${rows}<button class="addset" data-a="add-set" data-ei="${ei}">+ Add Set</button>`;
  }
  return `${wrapA}${head0}${e.target?`<div class="sm mut">Target: ${esc(e.target)}</div>`:''}${togglesHTML(x,eb,ei,e)}${sticky}${body}</div>`;
@@ -1421,7 +1529,7 @@ function vEntry(w,e,ei){
 function renderSheet(){
  const sh=$('#sheet'),w=S.active;
  document.documentElement.classList.toggle('lock',!!(w&&wkOpen));
- if(!w||!wkOpen){sh.classList.remove('on');sh.innerHTML='';return}
+ if(!w||!wkOpen){sh.classList.remove('on');sh.innerHTML='';kpAt=null;kpClose();return}
  const st=sh.scrollTop;sh.classList.add('on');
  sh.innerHTML=`<div class="grab" data-a="minimize"></div>
  <div class="row sp"><button class="sq" data-a="rest-menu" aria-label="Rest timer">${IC.timer}</button><button class="ok" data-a="finish" style="font-size:15px;padding:9px 20px">Finish</button></div>
@@ -1433,7 +1541,7 @@ function renderSheet(){
  <button class="ok big full" data-a="finish" style="margin-top:10px">Finish Workout</button>
  <button class="lb big" data-a="add-ex" style="margin-top:12px">Add Exercises</button>
  <button class="lr big" data-a="cancel" style="margin-top:12px">Cancel Workout</button>`;
- sh.scrollTop=st;
+ sh.scrollTop=st;rirInit();kpInit();
 }
 
 // ================= exercise list view (shared) =================
@@ -1901,7 +2009,7 @@ document.addEventListener('click',e=>{
   case 'wt-suggest':S.active.wt=d.v;save();renderSheet();break;
   case 'wt-custom-yes':{const v=titleCase($('#wt-in').value.trim());if(v){if(!WT_ALL.includes(v)&&!wtCustom().includes(v))wtCustom().push(v);S.active.wt=v;if(!(WF[v]||[]).includes(S.active.wf))delete S.active.wf;save()}closeModal();renderSheet();break}
   case 'pr-toggle':{const l=$('#dnprl');if(l){const o=l.style.display==='none';l.style.display=o?'block':'none';const c=$('#done .dn-chev');if(c)c.style.transform=o?'rotate(180deg)':'none'}break}
-  case 'cancel':if(!doneSets(w)&&!pendingSets(w)){S.active=null;wkOpen=false;trayAt=null;save();stopRest();clearInterval(elapsedTimer);closeModal();renderAll();toast('Workout cancelled. Nothing was logged.');break}
+  case 'cancel':if(!doneSets(w)&&!pendingSets(w)){S.active=null;wkOpen=false;trayAt=rirAt=null;save();stopRest();clearInterval(elapsedTimer);closeModal();renderAll();toast('Workout cancelled. Nothing was logged.');break}
    modal(`<h3 style="text-align:center">Cancel Workout?</h3><p class="mut" style="text-align:center">Are you sure you want to cancel this workout? All progress will be lost.</p><button class="big full" style="background:#ff5a67;color:#fff;font-weight:700" data-a="cancel-yes">Cancel Workout</button><button class="big full" data-a="close" style="margin-top:10px">Resume</button>`);break;
   case 'cancel-yes':S.active=null;wkOpen=false;save();stopRest();clearInterval(elapsedTimer);closeModal();renderAll();break;
   case 'add-ex':openPicker('workout');break;
@@ -1917,10 +2025,10 @@ document.addEventListener('click',e=>{
   case 'ecol':w.entries[+d.ei].col=!w.entries[+d.ei].col;save();renderSheet();break;
   case 'scol':{const en=w.entries[+d.ei];en.sx=!(en.sx===true);save();renderSheet();break}
   case 'cint':{const en=w.entries[+d.ei];if(en.interval){en.sets=[en.sets[0]];en.interval=false}else{en.interval=true}save();renderSheet();break}
-  case 'mv-up':{trayAt=null;const i=+d.ei;[w.entries[i-1],w.entries[i]]=[w.entries[i],w.entries[i-1]];save();closeModal();renderSheet();break}
-  case 'mv-dn':{trayAt=null;const i=+d.ei;[w.entries[i+1],w.entries[i]]=[w.entries[i],w.entries[i+1]];save();closeModal();renderSheet();break}
-  case 'rm-ex':trayAt=null;w.entries.splice(+d.ei,1);fixSS(w.entries);save();closeModal();renderSheet();break;
-  case 'add-set':{const en=w.entries[+d.ei],ns={a:'',b:'',done:false,t:''};if(ex(en.ex).single){const l=en.sets[en.sets.length-1];ns.side=l&&l.side==='L'?'R':'L'}
+  case 'mv-up':{trayAt=rirAt=null;const i=+d.ei;[w.entries[i-1],w.entries[i]]=[w.entries[i],w.entries[i-1]];save();closeModal();renderSheet();break}
+  case 'mv-dn':{trayAt=rirAt=null;const i=+d.ei;[w.entries[i+1],w.entries[i]]=[w.entries[i],w.entries[i+1]];save();closeModal();renderSheet();break}
+  case 'rm-ex':trayAt=rirAt=null;w.entries.splice(+d.ei,1);fixSS(w.entries);save();closeModal();renderSheet();break;
+  case 'add-set':{rirAt=null;const en=w.entries[+d.ei],ns={a:'',b:'',done:false,t:''};if(ex(en.ex).single){const l=en.sets[en.sets.length-1];ns.side=l&&l.side==='L'?'R':'L'}
    // Prefill from the most recent normal set in this workout so the newest numbers win; with none yet, use last session's matching set. Editable.
    const src=[...en.sets].reverse().find(t=>!t.t&&(hasVal(t.a)||hasVal(t.b)));
    if(src){ns.a=src.a??'';ns.b=src.b??'';if(src.ld!=null){ns.ld=src.ld;ns.st=src.st}if(isAsst(ex(en.ex))&&src.as!==undefined){ns.as=src.as;asApply(ns)}if(src.pl){ns.pl=JSON.parse(JSON.stringify(src.pl));ns.plh=(src.plh||[]).slice()}}
@@ -1929,19 +2037,23 @@ document.addEventListener('click',e=>{
   case 'sgl-menu':{const en=w.entries[+d.ei],x=ex(en.ex),leg=isLeg(x);modal(`<h3>${leg?'Legs':'Arms'}</h3><button class="mi" data-a="sgl" data-ei="${d.ei}" data-want="both">${leg?'Both Legs':'Both Arms'}${x.single?'':' ✓'}</button><button class="mi" data-a="sgl" data-ei="${d.ei}" data-want="one">${leg?'Single Leg':'Single Arm'}${x.single?' ✓':''}</button>`);break}
   case 'pm-menu':{const en=w.entries[+d.ei],x=ex(en.ex);modal(`<h3>Load By</h3><button class="mi" data-a="pmode" data-ei="${d.ei}" data-v="0">Weight${x.pm?'':' ✓'}</button><button class="mi" data-a="pmode" data-ei="${d.ei}" data-v="1">Plates${x.pm?' ✓':''}</button>`);break}
   case 'sgl':{closeModal();const en=w.entries[+d.ei],x=ex(en.ex);if((d.want==='one')===!!x.single)break;const v=variantFor(x);if(!v){toast('Original exercise not found');break}
-   v.pm=x.pm;en.ex=v.id;en.sets.forEach((s,i)=>{if(v.single)s.side=s.side||(i%2?'R':'L');else delete s.side});plApply(en);trayAt=null;save();renderSheet();break}
+   v.pm=x.pm;en.ex=v.id;en.sets.forEach((s,i)=>{if(v.single)s.side=s.side||(i%2?'R':'L');else delete s.side});plApply(en);trayAt=rirAt=null;save();renderSheet();break}
   case 'csetup':{const en=w.entries[+d.ei],x=ex(en.ex);if(setupOf(x)===d.v)break;const b=baseOf(x),v=d.v==='two'?b:d.v==='single'?variantFor(b):joinedFor(b);if(!v){toast('Original exercise not found');break}
-   en.ex=v.id;en.sets.forEach((t,i)=>{if(v.single)t.side=t.side||(i%2?'R':'L');else delete t.side});plApply(en);trayAt=null;save();renderSheet();break}
-  case 'pmode':{closeModal();const en=w.entries[+d.ei],x=S.exercises.find(x=>x.id===en.ex);if(x){x.pm=d.v==='1'}trayAt=null;save();renderSheet();break}
-  case 'tray':{const k={ei:+d.ei,si:+d.si};trayAt=(trayAt&&trayAt.ei===k.ei&&trayAt.si===k.si)?null:k;renderSheet();break}
-  case 'tray-x':trayAt=null;renderSheet();break;
+   en.ex=v.id;en.sets.forEach((t,i)=>{if(v.single)t.side=t.side||(i%2?'R':'L');else delete t.side});plApply(en);trayAt=rirAt=null;save();renderSheet();break}
+  case 'pmode':{closeModal();const en=w.entries[+d.ei],x=S.exercises.find(x=>x.id===en.ex);if(x){x.pm=d.v==='1'}trayAt=rirAt=null;save();renderSheet();break}
+  case 'rir-dial':{const k={ei:+d.ei,si:+d.si};rirAt=(rirAt&&rirAt.ei===k.ei&&rirAt.si===k.si)?null:k;trayAt=null;renderSheet();const b=$('#sheet .rird');if(b){const r=b.getBoundingClientRect(),rb=$('#rest'),lim=rb.style.display==='block'?rb.getBoundingClientRect().top:innerHeight,over=r.bottom+12-lim;if(over>0)$('#sheet').scrollTop+=over}break}
+  case 'rir-pick':{const b=el.closest('.rird');rirSet(b,+d.k);b._goal=+d.k;b.querySelector('.rirk').scrollTo({left:+d.k*48,behavior:'smooth'});break}
+  case 'rir-clr':{w.entries[+d.ei].sets[+d.si].r='';rirAt=null;save();renderSheet();break}
+  case 'rir-log':{const b=el.closest('.rird'),s=w.entries[+d.ei].sets[+d.si];rirSet(b,+b.dataset.i);if(s.done){rirAt=null;save();renderSheet()}else $(`#sheet [data-a="done"][data-ei="${d.ei}"][data-si="${d.si}"]`).click();break}
+  case 'tray':{rirAt=null;const k={ei:+d.ei,si:+d.si};trayAt=(trayAt&&trayAt.ei===k.ei&&trayAt.si===k.si)?null:k;renderSheet();break}
+  case 'tray-x':trayAt=rirAt=null;renderSheet();break;
   case 'plate':{const en=w.entries[+d.ei],s=en.sets[+d.si];s.plh=plOrdList(s,PLATES[unit()]);s.pl=s.pl||{};s.pl[d.p]=(s.pl[d.p]||0)+1;s.plh=(s.plh||[]).concat(d.p);plApply(en);save();renderSheet();break}
   case 'plate-rm':{const en=w.entries[+d.ei],s=en.sets[+d.si];s.plh=plOrdList(s,PLATES[unit()]);if(s.pl&&s.pl[d.p]){s.pl[d.p]--;if(!s.pl[d.p])delete s.pl[d.p];const i=(s.plh||[]).lastIndexOf(d.p);if(i>-1)s.plh.splice(i,1)}if(!Object.keys(s.pl||{}).length){s.a='';delete s.pl;delete s.plh}else plApply(en);save();renderSheet();break}
   case 'pl-undo':{const en=w.entries[+d.ei],s=en.sets[+d.si];s.plh=plOrdList(s,PLATES[unit()]);const p=s.plh.pop();if(p&&s.pl){s.pl[p]--;if(!s.pl[p])delete s.pl[p]}if(!Object.keys(s.pl||{}).length){s.a='';delete s.pl;delete s.plh}else plApply(en);save();renderSheet();break}
   case 'pl-clr':{const en=w.entries[+d.ei],s=en.sets[+d.si];delete s.pl;delete s.plh;s.a='';save();renderSheet();break}
   case 'pl-same':{const en=w.entries[+d.ei],s=en.sets[+d.si];let src=null;for(let k=+d.si-1;k>=0;k--)if(en.sets[k].pl&&Object.keys(en.sets[k].pl).length){src=en.sets[k];break}
    if(!src){toast('No earlier set with plates');break}s.pl=JSON.parse(JSON.stringify(src.pl));s.plh=(src.plh||[]).slice();plApply(en);save();renderSheet();break}
-  case 'pl-kb':{const s=w.entries[+d.ei].sets[+d.si];s.kb=true;trayAt=null;save();renderSheet();break}
+  case 'pl-kb':{const s=w.entries[+d.ei].sets[+d.si];s.kb=true;trayAt=rirAt=null;save();renderSheet();break}
   case 'sside':{const en=w.entries[+d.ei],st=en.sets[+d.si];if(d.v)st.side=d.v;else delete st.side;plApply(en);save();closeModal();renderSheet();break}
   case 'handle-save':{const v=titleCase(($('#hn').value||'').trim()),en=w.entries[+d.ei];if(v&&en){S.handles=S.handles||[];if(!S.handles.includes(v)&&!ALL_HANDLES.includes(v))S.handles.push(v);en.handle=v}save();closeModal();renderSheet();break}
   case 'bwset':bwModal();break;
@@ -1959,7 +2071,7 @@ document.addEventListener('click',e=>{
   case 'seg-rm':{const st=w.entries[+d.ei].sets[+d.si],k=+d.k;if(st.x&&st.x[k]!=null){st.b=String((+st.b||0)-st.x[k]);st.x.splice(k,1);if(!st.x.length)delete st.x}save();closeModal();renderSheet();break}
   case 'settype':modal(`<h3>Set Type</h3>${[['','Normal'],['W','Warm Up'],['T','Feeler'],['D','Drop Set'],['F','Failure']].map(([v,l])=>`<button class="mi" data-a="stype" data-ei="${d.ei}" data-si="${d.si}" data-v="${v}">${l}</button>`).join('')}${sideBtns(+d.ei,+d.si)}<button class="mi bad" data-a="sdel" data-ei="${d.ei}" data-si="${d.si}">Delete Set</button>`);break;
   case 'stype':w.entries[+d.ei].sets[+d.si].t=d.v;save();closeModal();renderSheet();break;
-  case 'sdel':{const en=w.entries[+d.ei];en.sets.splice(+d.si,1);save();closeModal();renderSheet();break}
+  case 'sdel':{trayAt=rirAt=null;const en=w.entries[+d.ei];en.sets.splice(+d.si,1);save();closeModal();renderSheet();break}
   case 'prevfill':{const en=w.entries[+d.ei],s=en.sets[+d.si],p=(lastPerformance(en.ex,entryBrand(en))||[])[+d.si];if(p&&!s.done){s.a=p.a??'';s.b=p.b??'';if(isAsst(ex(en.ex))){s.as=p.as??'';asApply(s)}if(startOn(en,ex(en.ex))){const sw=swOf(en,ex(en.ex));s.ld=p.ld!=null?p.ld:ldShown(p,sw);ldApply(en,s)}save();renderSheet()}break}
   case 'done':{
    let jump=null;
@@ -1983,7 +2095,7 @@ document.addEventListener('click',e=>{
     s.done=true;if(ex(en.ex).type!=='dist')startRest(S.settings.rest);
     jump=ssNext(w,+d.ei);
    }else s.done=false;
-   if(s.done)trayAt=null;
+   if(s.done)trayAt=rirAt=null;
    save();renderSheet();renderMini();if(jump)ssScroll(jump);break}
   case 'sadd':{const x=S.exercises.find(x=>x.id===d.id),rows=getSettings(x,d.brand);rows.push({k:'',v:''});save();renderSheet();openSettingRename(d.id,d.brand,rows.length-1,true);break}
   case 'srename':openSettingRename(d.id,d.brand,+d.i,false);break;
@@ -2047,7 +2159,7 @@ document.addEventListener('click',e=>{
  }
 });
 // Weight and reps clear when tapped so you can just type. Left empty, the old value comes back.
-const clearOnTap=t=>t&&t.tagName==='INPUT'&&t.dataset.f==='set'&&(t.dataset.k==='a'||t.dataset.k==='b'||t.dataset.k==='as'||t.dataset.k==='ld'||t.dataset.k==='r');
+const clearOnTap=t=>t&&t.tagName==='INPUT'&&t.dataset.f==='set'&&(t.dataset.k==='a'||t.dataset.k==='b'||t.dataset.k==='as'||t.dataset.k==='ld');
 document.addEventListener('focusin',e=>{const t=e.target;if(!clearOnTap(t)||t.value==='')return;t.dataset.keep=t.value;t.value=''});
 document.addEventListener('focusout',e=>{const t=e.target;if(!clearOnTap(t)||t.dataset.keep===undefined)return;const k=t.dataset.keep;delete t.dataset.keep;if(t.value==='')t.value=k;const en=S.active&&S.active.entries[+t.dataset.ei],st=en&&en.sets[+t.dataset.si];if(st&&String(st[t.dataset.k])!==t.value){st[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(st);if(t.dataset.k==='ld')ldApply(en,st);save()}});
 document.addEventListener('input',e=>{
@@ -2985,7 +3097,7 @@ const LT=(()=>{
   ['#lt-block','#lt-hole','#lt-card'].forEach(s=>{const e=$(s);if(e)e.remove()});
   try{closePicker()}catch(e){}try{closeModal()}catch(e){}
   try{stopRest()}catch(e){}clearInterval(elapsedTimer);
-  wkOpen=false;trayAt=null;otherEdit=null;
+  wkOpen=false;trayAt=rirAt=null;otherEdit=null;
   S=real;real=null;window.__lt=0;
   S.settings.tourSeen=true;realSave();
   tab=prevTab;renderAll();window.scrollTo(0,0);
@@ -2996,7 +3108,7 @@ const LT=(()=>{
   on=true;real=S;prevTab=tab;
   const sb=JSON.parse(JSON.stringify(S));sb.active=null;S=sb;window.__lt=1;
   try{closePicker()}catch(e){}try{closeModal()}catch(e){}try{stopRest()}catch(e){}
-  wkOpen=false;trayAt=null;otherEdit=null;tab='workout';renderAll();window.scrollTo(0,0);
+  wkOpen=false;trayAt=rirAt=null;otherEdit=null;tab='workout';renderAll();window.scrollTo(0,0);
   build();show(0);
  }
 
