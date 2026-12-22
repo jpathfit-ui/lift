@@ -165,12 +165,12 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .setrow input{text-align:center;font-weight:700;font-size:16px;padding:11px 2px}
 .setrow .rir{background:var(--acbg);color:var(--ac);text-align:center;font-weight:700;font-size:16px;padding:11px 0;min-width:0}
 .setrow .rir.sel{box-shadow:inset 0 0 0 2px var(--ac)}
-#kp{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0003;padding:7px 7px calc(7px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,1fr) 1.35fr;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#kp button{height:46px;padding:0;font-size:21px;font-weight:700;border-radius:10px;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+#kp{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0003;padding:7px 7px calc(7px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1.25fr) 1fr 1fr;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#kp button{height:42px;padding:0;font-size:21px;font-weight:700;border-radius:10px;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 #kp button:active{opacity:1;background:var(--ac);color:#fff}
-#kp .kn{background:var(--ac);color:#fff;font-size:16px}
+#kp .kn{grid-column:span 2;background:var(--ac);color:#fff;font-size:16px}
 #kp .ku{color:var(--mut)}
-#sheet.kpo{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+#sheet.kpo{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
 .setrow input.kpa{box-shadow:inset 0 0 0 2px var(--ac)}.setrow input.kpa.fresh{color:var(--mut)}
 .rird{--c:var(--zl);border:1.5px solid var(--c);border-radius:12px;padding:10px 10px 12px;margin:6px 0 10px;background:var(--card);transition:border-color .2s}
 [data-theme=dark] .rird{--c:var(--zd)}
@@ -1340,7 +1340,8 @@ function kpOpen(el){
  const key=(v,l,c,a)=>`<button data-kp="${v}"${c?` class="${c}"`:''}${a?` aria-label="${a}"`:''}>${l}</button>`;
  const bk='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>';
  const dn='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
- b.innerHTML=['1','2','3','4','5'].map(v=>key(v,v)).join('')+key('del',bk,'','Delete')+key('next',!nx?'Done':nx.tagName==='BUTTON'?'RIR':'Next','kn')+['6','7','8','9','0','.'].map(v=>key(v,v,'',v==='.'?'Decimal point':'')).join('')+key('hide',dn,'ku','Hide number pad');
+ const ks=t=>t.split('').map(v=>key(v,v,'',v==='.'?'Decimal point':'')).join('');
+ b.innerHTML=ks('1230')+key('del',bk,'','Delete')+ks('456.')+key('hide',dn,'ku','Hide number pad')+ks('789')+key('next',!nx?'Done':nx.tagName==='BUTTON'?'RIR':'Next','kn');
  document.body.appendChild(b);
  const sh=$('#sheet');sh.classList.add('kpo');
  const over=el.closest('.setrow').getBoundingClientRect().bottom+12-b.getBoundingClientRect().top;if(over>0)sh.scrollTop+=over;
