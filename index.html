@@ -165,13 +165,6 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .setrow input{text-align:center;font-weight:700;font-size:16px;padding:11px 2px}
 .setrow .rir{background:var(--acbg);color:var(--ac);text-align:center;font-weight:700;font-size:16px;padding:11px 0;min-width:0}
 .setrow .rir.sel{box-shadow:inset 0 0 0 2px var(--ac)}
-#kp{position:fixed;left:0;right:0;bottom:0;z-index:16;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px #0003;padding:7px 7px calc(7px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1.25fr) 1fr 1fr;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#kp button{height:42px;padding:0;font-size:21px;font-weight:700;border-radius:10px;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
-#kp button:active{opacity:1;background:var(--ac);color:#fff}
-#kp .kn{grid-column:span 2;background:var(--ac);color:#fff;font-size:16px}
-#kp .ku{color:var(--mut)}
-#sheet.kpo{padding-bottom:calc(220px + env(safe-area-inset-bottom))}
-.setrow input.kpa{box-shadow:inset 0 0 0 2px var(--ac)}.setrow input.kpa.fresh{color:var(--mut)}
 .rird{--c:var(--zl);border:1.5px solid var(--c);border-radius:12px;padding:10px 10px 12px;margin:6px 0 10px;background:var(--card);transition:border-color .2s}
 [data-theme=dark] .rird{--c:var(--zd)}
 .rirt{display:flex;align-items:center;justify-content:center;position:relative;min-height:28px;font-size:13px;font-weight:700;color:var(--mut)}
@@ -304,6 +297,9 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 textarea{min-height:120px;font:16px monospace}
 textarea.pastebox{min-height:150px;border:1.5px dashed var(--ac);background:var(--acbg);color:var(--tx)}
 textarea.pastebox::placeholder{color:var(--ac);opacity:.7}
+.lbres{margin-top:8px;padding:12px;border-radius:12px;background:var(--acbg);color:var(--tx)}
+.lbchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.lbchips button{min-height:40px;padding:8px 12px;font-size:14px;text-align:left;background:var(--bg)}
 svg text{fill:var(--mut);font-size:15px}
 /* program builder */
 .pdl{font-size:13px;font-weight:700;color:var(--ac)}
@@ -924,7 +920,7 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:55,title:'RIR Dial And Number Pad',notes:[['RIR Dial','Tap the RIR box to open a dial under the set. Slide or tap to pick, in half steps up to 5, then 6 to 10. The color and label show the zone: Failure, Near Failure, Hard, Optimal, Moderate or Easy. The button logs the set with that RIR in one tap. Clear removes it.'],['Smaller Number Pad','Weight and reps now use a compact number pad in Lift, in place of the big phone keyboard. Next goes from weight to reps to the RIR dial. The first number you tap replaces the old one.'],['Wider Weight Box','The weight box no longer shrinks and cuts off numbers when a previous set is showing.'],['Workout Time Window','Tap the timer to open a small window with a Minutes wheel. Roll to a number or tap it to type. Hours and minutes show underneath. The keyboard stays down until you tap the number.'],['Slimmer Plate Tray','Plates show on the bar in the order you add them, so 45, 25, 10, 45 looks the way you loaded it. A new set starts with the last set\'s plates and you add on top. All plate bubbles are one size. Tick the set to close the tray. Bar has a small arrow.'],['Finish At The Bottom','A Finish Workout button now sits at the bottom of the workout, above Add Exercises.'],['Drop-Down Arrows','Plates or Weight, and Both or Single arm and leg, show a small arrow and open a choice.'],['Fixes','The finish summary now scrolls to the bottom with the PR card open. This Updates window has an X at the top.'],['Dip Grip','Dips now have a Grip choice: Standard, Close or Wide. Lift remembers it for next time, like pull up grips.'],['Cable Setup','Cable exercises have a Setup choice: Two Handles, Joined (both cables on one handle) or Single Arm. Each keeps its own history. Lift logs the pin weight you enter and does not adjust it for single arm.'],['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
+const RELEASE={v:56,title:'Machine Labels And Phone Keyboard',notes:[['Fill From Machine Label','New Exercise has a new button. Scan the label on a machine with your phone\'s Scan Text, or paste the words, and Lift fills in the name, body part, category and brand. Check it, then tap Save. It works offline.'],['No Duplicates','If the exercise on the label is already in your library, Lift tells you and lets you use that one.'],['Phone Keyboard Is Back','Weight and reps use your phone\'s own number keyboard again. The Lift number pad is gone. The RIR dial stays.'],['RIR Dial','Tap the RIR box to open a dial under the set. Slide or tap to pick, in half steps up to 5, then 6 to 10. The color and label show the zone: Failure, Near Failure, Hard, Optimal, Moderate or Easy. The button logs the set with that RIR in one tap. Clear removes it.'],['Wider Weight Box','The weight box no longer shrinks and cuts off numbers when a previous set is showing.'],['Workout Time Window','Tap the timer to open a small window with a Minutes wheel. Roll to a number or tap it to type. Hours and minutes show underneath. The keyboard stays down until you tap the number.'],['Slimmer Plate Tray','Plates show on the bar in the order you add them, so 45, 25, 10, 45 looks the way you loaded it. A new set starts with the last set\'s plates and you add on top. All plate bubbles are one size. Tick the set to close the tray. Bar has a small arrow.'],['Finish At The Bottom','A Finish Workout button now sits at the bottom of the workout, above Add Exercises.'],['Drop-Down Arrows','Plates or Weight, and Both or Single arm and leg, show a small arrow and open a choice.'],['Fixes','The finish summary now scrolls to the bottom with the PR card open. This Updates window has an X at the top.'],['Dip Grip','Dips now have a Grip choice: Standard, Close or Wide. Lift remembers it for next time, like pull up grips.'],['Cable Setup','Cable exercises have a Setup choice: Two Handles, Joined (both cables on one handle) or Single Arm. Each keeps its own history. Lift logs the pin weight you enter and does not adjust it for single arm.'],['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
  ['Start Weight','Leg press, T-bar row and Smith machines have a Start Weight in Machine Settings, the empty weight of the machine. Open the settings to see it. When it is filled in, the weight box becomes the plates you add and Lift counts the start weight in each set total, so volume and records include it. Common brands are filled in for you. Change it any time.'],
  ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
@@ -1321,57 +1317,6 @@ function rirHTML(e,ei,si,x,p){
  <div class="rirw"><div class="rirb"></div><div class="rirk">${RIRV.map((r,k)=>`<button data-a="rir-pick" ${at} data-k="${k}" class="${k===i?'on':''}" aria-label="${r} reps in reserve, ${rirZone(r)[0]}">${r}</button>`).join('')}</div></div>
  <div class="rirf"><span>${p?`Last: ${esc(compact(x.type,p))}${hasVal(p.r)?' @ '+esc(p.r)+' RIR':''}`:''}</span><button data-a="rir-log" ${at}>${rirBtn(s,nth,v)}</button></div></div>`;
 }
-// Compact number pad for the set boxes on touch screens, in place of the phone's keyboard.
-// kpAt.old is the value before typing: the first key replaces it, and leaving the box empty brings it back.
-const KP=matchMedia('(pointer:coarse)').matches;
-let kpAt=null;
-const kpEl=()=>kpAt&&document.querySelector(`#sheet .setrow input[data-f="set"][data-ei="${kpAt.ei}"][data-si="${kpAt.si}"][data-k="${kpAt.k}"]`);
-const kpPut=(el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
-const kpNextEl=el=>{const l=[...el.closest('.setrow').querySelectorAll('input[data-f="set"],button.rir')];return l[l.indexOf(el)+1]||null};
-function kpInit(){
- if(!KP)return;
- document.querySelectorAll('#sheet .setrow input[data-f="set"]').forEach(i=>{i.type='text';i.readOnly=true;i.setAttribute('inputmode','none')});
- const el=kpEl();if(el)kpMark(el);else if(kpAt)kpClose();
-}
-function kpMark(el){el.classList.add('kpa');el.classList.toggle('fresh',kpAt.fresh)}
-function kpOpen(el){
- kpClose();kpAt={ei:el.dataset.ei,si:el.dataset.si,k:el.dataset.k,old:el.value,fresh:true};kpMark(el);
- const nx=kpNextEl(el),b=document.createElement('div');b.id='kp';b.setAttribute('role','group');b.setAttribute('aria-label','Number pad');
- const key=(v,l,c,a)=>`<button data-kp="${v}"${c?` class="${c}"`:''}${a?` aria-label="${a}"`:''}>${l}</button>`;
- const bk='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg>';
- const dn='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
- const ks=t=>t.split('').map(v=>key(v,v,'',v==='.'?'Decimal point':'')).join('');
- b.innerHTML=ks('1230')+key('del',bk,'','Delete')+ks('456.')+key('hide',dn,'ku','Hide number pad')+ks('789')+key('next',!nx?'Done':nx.tagName==='BUTTON'?'RIR':'Next','kn');
- document.body.appendChild(b);
- const sh=$('#sheet');sh.classList.add('kpo');
- const over=el.closest('.setrow').getBoundingClientRect().bottom+12-b.getBoundingClientRect().top;if(over>0)sh.scrollTop+=over;
-}
-function kpClose(){
- const b=document.getElementById('kp');if(b)b.remove();const sh=$('#sheet');if(sh)sh.classList.remove('kpo');
- if(!kpAt)return;const el=kpEl(),old=kpAt.old;
- if(el){const v=el.value.replace(/\.$/,'');if(v==='')kpPut(el,old);else if(v!==el.value)kpPut(el,v);el.classList.remove('kpa','fresh')}
- kpAt=null;
-}
-function kpKey(v){
- const el=kpEl();if(!el){kpClose();return}
- if(v==='hide'){kpClose();return}
- if(v==='next'){const n=kpNextEl(el);if(!n)kpClose();else if(n.tagName==='BUTTON'){kpClose();n.click()}else kpOpen(n);return}
- let c=kpAt.fresh?'':el.value;
- if(v==='del')c=c.slice(0,-1);
- else if(v==='.'){if(c.includes('.'))return;c=(c||'0')+'.'}
- else if(c.replace('.','').length<6)c=(c==='0'?'':c)+v;
- kpAt.fresh=false;kpPut(el,c);kpMark(el);
-}
-if(KP){
- // Runs before every other click handler, so a tap elsewhere settles the typed number first
- document.addEventListener('click',e=>{
-  const kb=e.target.closest('#kp');if(kb){const b=e.target.closest('[data-kp]');e.stopPropagation();if(b)kpKey(b.dataset.kp);return}
-  const i=e.target.closest('#sheet .setrow input[data-f="set"]');
-  if(i){if(i!==kpEl())kpOpen(i);return}
-  kpClose();
- },true);
- document.addEventListener('mousedown',e=>{if(e.target.closest('#kp,#sheet .setrow input[data-f="set"]'))e.preventDefault()});
-}
 let rirSaveT=null;
 // Move the dial to notch i and store it on the set, without redrawing the sheet mid-scroll
 function rirSet(box,i){
@@ -1530,7 +1475,7 @@ function vEntry(w,e,ei){
 function renderSheet(){
  const sh=$('#sheet'),w=S.active;
  document.documentElement.classList.toggle('lock',!!(w&&wkOpen));
- if(!w||!wkOpen){sh.classList.remove('on');sh.innerHTML='';kpAt=null;kpClose();return}
+ if(!w||!wkOpen){sh.classList.remove('on');sh.innerHTML='';return}
  const st=sh.scrollTop;sh.classList.add('on');
  sh.innerHTML=`<div class="grab" data-a="minimize"></div>
  <div class="row sp"><button class="sq" data-a="rest-menu" aria-label="Rest timer">${IC.timer}</button><button class="ok" data-a="finish" style="font-size:15px;padding:9px 20px">Finish</button></div>
@@ -1542,7 +1487,7 @@ function renderSheet(){
  <button class="ok big full" data-a="finish" style="margin-top:10px">Finish Workout</button>
  <button class="lb big" data-a="add-ex" style="margin-top:12px">Add Exercises</button>
  <button class="lr big" data-a="cancel" style="margin-top:12px">Cancel Workout</button>`;
- sh.scrollTop=st;rirInit();kpInit();
+ sh.scrollTop=st;rirInit();
 }
 
 // ================= exercise list view (shared) =================
@@ -1573,11 +1518,60 @@ const detectCat=n=>{n=String(n||'').toLowerCase();if(/assisted/.test(n)&&!/\(\s*
 // Choosing a category (or writing it in the name) switches on its settings: machine brand and settings, or cable handle and settings
 function exStUpdate(){const w=$('#xcbwrap');if(!w)return;const g=$('#xcg'),n=$('#xn'),t=$('#xt'),m=$('#xmach');w.style.display=catOf({name:n?n.value:'',type:t?t.value:'wr',cat:g?g.value:'',machine:!!(m&&m.checked)})==='Cable'?'block':'none'}
 function exSetCat(c){const g=$('#xcg');if(g)g.value=c;if(c==='Assisted Machine'){const t=$('#xt');if(t)t.value='wr'}const m=$('#xmach');if(m){const mc=c==='Machine'||c==='Smith Machine'||c==='Assisted Machine',sm=c==='Smith Machine';m.checked=mc;const b=$('#xbwrap');if(b)b.style.display=mc?'block':'none';const xb=$('#xb');if(xb&&mc){const cur=xb.value==='Arsenal'?ARS[0]:xb.value;xb.innerHTML=brandOpts(sm?(SMITH_BRANDS.includes(cur)?cur:SMITH_BRANDS[0]):(MBRANDS.includes(cur)?cur:MBRANDS[0]),sm);const l=$('#xlwrap');if(l)l.style.display=!sm&&xb.value==='Arsenal'?'block':'none'}}exStUpdate()}
+// ---- New Exercise from the words on a machine label (pasted, or put in with the phone's Scan Text). No AI, works offline.
+const LB_BRANDS=[[/hammer\s*strength[\s\S]*\bmts\b|\bmts\b[\s\S]*hammer\s*strength/i,'Hammer Strength MTS'],[/hammer\s*strength/i,'Hammer Strength Plate Loaded'],[/arsenal[\s\S]*forge|forge\W?x/i,'Arsenal FORGE-X'],[/arsenal[\s\S]*reloaded/i,'Arsenal Reloaded'],[/arsenal/i,'Arsenal M-1'],[/life\s*fitness/i,'Life Fitness'],[/precor/i,'Precor'],[/\bmatrix\b/i,'Matrix'],[/\bhoist\b/i,'Hoist'],[/free\s?motion/i,'Freemotion'],[/\bcybex\b/i,'Cybex'],[/\bparamount\b/i,'Paramount'],[/\bprime\b(?!\s*mover)/i,'Prime']];
+const LB_OTHER=/\b(technogym|nautilus|atlantis|body[- ]?solid|star\s?trac|gym80|panatta|rogue|watson|life\s?gear|bodycraft|true fitness)\b/i;
+const LB_NOISE=/\b(hammer strength|life fitness|arsenal strength|arsenal|precor|matrix|hoist|free ?motion|cybex|paramount|prime|technogym|nautilus|atlantis|star ?trac|panatta|signature|series|select|insignia|optima|discovery|resolute|vitality|ultra|versa|aura|plus|fitness|mts|forge ?x|reloaded|plate loaded|pin loaded|selectorized|machine)\b/g;
+const LB_MOVE=/\b(curl|press|row|raise|extension|fly|pulldown|pullover|pushdown|squat|dip|crunch|abduction|adduction|kickback|thrust|shrug|rotation|deadlift|lunge|pull up|chin up|hyperextension)\b/;
+const LB_MUSCLE=[[/leg curl/,'Hamstrings'],[/leg extension|leg press|squat|lunge/,'Quads'],[/calf|calves/,'Calves'],[/hip abduction/,'Abductors'],[/hip adduction/,'Adductors'],[/glute|hip thrust|hip extension/,'Glutes'],[/rear delt/,'Rear Delts'],[/lateral raise/,'Side Delts'],[/shoulder|front raise/,'Shoulders'],[/triceps|pushdown|dip/,'Triceps'],[/curl/,'Biceps'],[/back extension|hyperextension/,'Lower Back'],[/pulldown|pullover|pull up|chin up/,'Lats'],[/shrug/,'Traps'],[/row/,'Upper Back'],[/chest|pec|incline|decline|bench/,'Chest'],[/crunch|ab\b/,'Abs'],[/torso|rotation|oblique/,'Obliques']];
+function lbNorm(t){
+ t=' '+String(t||'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ')+' ';
+ [[/ assist /g,' assisted '],[/ (pull) (down|over|up)s? /g,(m,a,b)=>` ${a+(b==='up'?' up':b)} `],[/ push down /g,' pushdown '],[/ biceps curl /g,' bicep curl '],[/ (arm|camber) curl /g,' bicep curl '],[/ (triceps?|arm) extension /g,' triceps extension '],[/ tricep /g,' triceps '],[/ (pectoral|pec|chest|butterfly) (fly|flye|deck) /g,' pec fly '],[/ (rear deltoid|reverse) (fly|flye) /g,' rear delt fly '],[/ rear deltoid /g,' rear delt fly '],[/ (overhead|military) press /g,' shoulder press '],[/ (hip )?abductors? /g,' hip abduction '],[/ (hip )?adductors? /g,' hip adduction '],[/ (hip )?(ab|ad)duction /g,(m,a,b)=>` hip ${b}duction `],[/ (abdominal|abdominals|ab)( crunch)? /g,' ab crunch '],[/ rotary torso /g,' torso rotation '],[/ prone leg curl /g,' lying leg curl '],[/ lateral pulldown /g,' lat pulldown '],[/ calf extension /g,' calf raise '],[/ flye /g,' fly ']].forEach(([a,b])=>{t=t.replace(a,b)});
+ return t.trim();
+}
+function readLabel(txt){
+ const lines=String(txt||'').split(/\n+/).map(l=>l.trim()).filter(l=>/[a-z]{3}/i.test(l));
+ const clean=l=>lbNorm(l).replace(LB_NOISE,' ').replace(/\b\d+\w*\b/g,' ').replace(/\s+/g,' ').trim();
+ const out={name:'',muscle:'',type:'wr',brand:'',other:'',ex:null,lines:[],start:''};
+ const b=LB_BRANDS.find(b=>b[0].test(txt));if(b)out.brand=b[1];else{const o=String(txt).match(LB_OTHER);if(o)out.other=titleCase(o[0].toLowerCase())}
+ const st=String(txt).match(/(?:start(?:ing)?|initial)\s*(?:weight|resistance|load)\D{0,12}(\d{1,3}(?:\.\d)?)\s*(lbs?|kgs?)?/i);if(st)out.start=st[1]+(st[2]?' '+st[2].toLowerCase().replace(/s$/,''):'');
+ // Short lines can be the name. A name can also be split over two lines.
+ const c=lines.map(clean),cand=[];
+ c.forEach((l,i)=>{const n=l?l.split(' ').length:0;if(n&&n<=6)cand.push(l);const j=c[i+1];if(l&&j&&n<=3&&j.split(' ').length<=3)cand.push(l+' '+j)});
+ out.lines=[...new Set(c.filter(l=>l&&l.split(' ').length<=6))].slice(0,6);
+ const lib=S.exercises.filter(x=>!x.fixed&&x.type!=='dist'&&isMachine(x)).map(x=>({x,b:lbNorm(x.name.replace(/\([^)]*\)/g,' '))})).filter(x=>x.b);
+ const has=(l,b)=>(' '+l+' ').includes(' '+b+' ');
+ let best=null;
+ const look=arr=>arr.forEach((l,i)=>lib.forEach(({x,b})=>{if(!has(l,b))return;const w=b.split(' ').length,ex=l.split(' ').length-w,sc=w*10-ex*2-i*.01;if(!best||sc>best.sc)best={x,b,l,sc,ex}}));
+ look(cand);
+ if(best){out.type=best.x.type;out.muscle=best.x.muscle;
+  if(best.ex===0){out.ex=best.x;out.name=best.x.name}else out.name=titleCase(best.l)+' (Machine)'}
+ else{const l=cand.filter(l=>LB_MOVE.test(l)).sort((a,b)=>a.split(' ').length-b.split(' ').length)[0];if(l)out.name=titleCase(l)+' (Machine)'}
+ if(/assisted/.test(out.name.toLowerCase())&&!out.ex)out.name=out.name.replace(' (Machine)','')+' (Machine)';
+ if(!out.muscle&&out.name){const m=LB_MUSCLE.find(m=>m[0].test(lbNorm(out.name)));if(m)out.muscle=m[1]}
+ return out;
+}
+function lbFill(nameLine){
+ const ta=$('#xlb'),box=$('#xlbout');if(!ta||!box)return;
+ const txt=ta.value;if(!txt.trim()){box.innerHTML='';return}
+ const r=readLabel(txt);
+ if(nameLine){const q=readLabel(nameLine);r.ex=q.ex;r.name=q.name||titleCase(nameLine)+' (Machine)';r.muscle=q.muscle||(LB_MUSCLE.find(m=>m[0].test(lbNorm(nameLine)))||[])[1]||'';r.type=q.type}
+ if(r.name){
+  $('#xn').value=r.name;exSetCat(detectCat(r.name)||'Machine');
+  $('#xt').value=r.type;
+  const m=$('#xm'),o=$('#xmo'),known=BODY_ALL.includes(r.muscle);m.value=known?r.muscle:(r.muscle?'__other':'');o.value=known?'':r.muscle;o.style.display=r.muscle&&!known?'block':'none';
+ }
+ if(r.brand){const xb=$('#xb'),v=isArs(r.brand)?'Arsenal':r.brand;if([...xb.options].some(o=>o.value===v)){xb.value=v;$('#xlwrap').style.display=v==='Arsenal'?'block':'none';if(v==='Arsenal')$('#xl').value=r.brand}else r.brand=''}
+ const chips=r.lines.filter(l=>!r.name||lbNorm(r.name.replace(/\([^)]*\)/g,''))!==l);
+ const brand=r.brand?`Brand: ${esc(r.brand)}.`:r.other?`${esc(r.other)} is not in the brand list. Check Default Machine below.`:'Brand not found. Check Default Machine below.';
+ box.innerHTML=`<div class="lbres">${r.name?`<b>${r.ex?'Already In Your Library':'Filled In From The Label'}</b><div>${esc(r.name)}</div>`:'<b>No Exercise Name Found</b><div>Tap the line that is the name, or type it below.</div>'}<div class="sm mut">${brand}${r.start?` Start weight on the label: ${esc(r.start)}. Add it in the machine settings.`:''}</div>${r.ex?`<button class="lb full" style="margin-top:8px" data-a="lb-have" data-id="${r.ex.id}">Use The One I Have</button>`:''}${chips.length?`<div class="sm mut" style="margin-top:8px">${r.name?'Wrong name? Tap the right line.':'Lines From The Label'}</div><div class="lbchips">${chips.map(l=>`<button data-a="lb-line" data-v="${esc(l)}">${esc(titleCase(l))}</button>`).join('')}</div>`:''}</div>`;
+}
 function exForm(e,preName){
  const isNew=!e;e=e||{name:preName||'',type:'wr',muscle:'',machine:false,brand:''};
  if(isNew){const dc=detectCat(e.name);if(dc==='Machine')e.machine=true;else if(dc==='Smith Machine'){e.machine=true;e.cat=dc}else if(dc==='Assisted Machine'){e.machine=true;e.asst=true;e.type='wr'}else if(dc)e.cat=dc}
  const curCat=e.machine?(isSmith(e)?'Smith Machine':(isAsst(e)?'Assisted Machine':'Machine')):(e.cat||'');
  modal(`<h3>${isNew?'New':'Edit'} Exercise</h3>
+ ${isNew?`<button class="lb full" data-a="lb-open" id="xlbbtn">Fill From Machine Label</button><div id="xlbwrap" style="display:none"><p class="sm mut" style="margin:0 0 6px">Tap the box, then tap it again and choose Scan Text (it may be under AutoFill). Point the camera at the label and tap Insert. You can also paste text.</p><textarea id="xlb" data-f="exlabel" class="pastebox" style="min-height:84px" placeholder="Label Text"></textarea><div id="xlbout"></div></div>`:''}
  <label class="sm mut">Name</label><input id="xn" data-f="exname" value="${esc(e.name)}" autocapitalize="words">
  <label class="sm mut">Type</label><select id="xt" style="text-align:left;text-align-last:left;width:100%">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${e.type===k?'selected':''}>${v.n}</option>`).join('')}</select>
  <label class="sm mut">Body Part</label><select id="xm" data-f="exmuscle" style="text-align:left;text-align-last:left;width:100%"><option value="">Choose…</option>${bodyOptions(e.muscle&&BODY_ALL.includes(e.muscle)?e.muscle:(e.muscle?'__other':''))}<option value="__other" ${e.muscle&&!BODY_ALL.includes(e.muscle)?'selected':''}>Other…</option></select>
@@ -2130,6 +2124,9 @@ document.addEventListener('click',e=>{
   case 'new-ex':exForm(null);break;
   case 'new-named':exForm(null,titleCase(d.name||''));break;
   case 'edit-ex':exForm(S.exercises.find(x=>x.id===d.id));break;
+  case 'lb-open':$('#xlbbtn').style.display='none';$('#xlbwrap').style.display='block';$('#xlb').focus();break;
+  case 'lb-line':lbFill(d.v);break;
+  case 'lb-have':{const x=S.exercises.find(x=>x.id===d.id);if(!x)break;closeModal();if(pick.on){if(!pick.sel.includes(x.id))pick.sel.push(x.id);pkHead();pkList();toast(x.name+' selected')}else exForm(x);break}
   case 'save-ex':{const n=titleCase($('#xn').value.trim());if(!n){toast('Name required');break}
    const mach=$('#xmach'),cg=$('#xcg');const o={name:n,type:$('#xt').value,muscle:titleCase(($('#xm').value==='__other'?$('#xmo').value:$('#xm').value).trim()),mv:$('#xmv').value};
    if(cg){o.cat=(cg.value==='Machine'||cg.value==='Assisted Machine')?'':cg.value;if(cg.value==='Assisted Machine'){o.asst=true;o.type='wr'}else o.asst=cg.value===''?null:false}
@@ -2167,6 +2164,7 @@ document.addEventListener('input',e=>{
  const t=e.target,f=t.dataset.f;if(!f)return;
  if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];s[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(s);if(t.dataset.k==='ld')ldApply(S.active.entries[+t.dataset.ei],s);if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save()}
  else if(f==='wname'){S.active.name=t.value;save()}
+ else if(f==='exlabel'){lbFill()}
  else if(f==='exname'){const c=detectCat(t.value);if(c)exSetCat(c);exStUpdate()}
  else if(f==='restdef'){S.settings.rest=Math.max(5,num(t.value)||90);save()}
  else if(f==='slabel'||f==='sval'){const x=S.exercises.find(x=>x.id===t.dataset.id);if(x){const r=getSettings(x,t.dataset.brand)[+t.dataset.i];if(r){r[f==='slabel'?'k':'v']=t.value;if(r.k==='Start Weight')swRefresh(x,t.dataset.brand);save()}}}
