@@ -328,6 +328,7 @@ textarea.pastebox::placeholder{color:var(--ac);opacity:.7}
 .ftx{min-height:52px;display:flex;align-items:center;justify-content:flex-end;padding:0 14px 0 90px;text-align:right}.ftx b{font-weight:500;color:var(--mut)}
 .foth{border-radius:0;border-top:1px solid var(--line);padding:14px;background:none}
 #xbwrap.need>.fr:first-child{box-shadow:inset 4px 0 0 #e08a00}#xbwrap.need>.fr:first-child>select{color:#e08a00;font-weight:700}
+.fpick{margin:12px 4px 0}.fpick span{display:block;font-size:15px;color:var(--mut);margin-bottom:8px}.fpick div{display:flex;flex-wrap:wrap;gap:8px}.fpick button{min-height:42px;padding:8px 16px;border-radius:21px;background:var(--card2);font-weight:700}.fpick button.on{background:var(--ac);color:#fff}
 .fask{padding:4px 14px 14px}.fask span{display:block;font-size:15px;color:var(--mut);margin-bottom:8px}.fask div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fask button{background:var(--acbg);color:var(--ac);font-weight:700;min-height:44px}
 [data-theme=dark] .fask button{color:color-mix(in srgb,var(--ac) 62%,var(--tx))}
 .fstat{margin-top:8px;padding:0 4px;font-size:14px;font-weight:600;line-height:1.35;color:color-mix(in srgb,var(--ac) 62%,var(--tx))}
@@ -959,6 +960,7 @@ function tplSummary(r){
 const RELEASE={v:61,title:'Better Label Scanning',log:[
  [61,[
   ['Cleaner Exercise Form','New Exercise is now one tidy list, with each field name on the left and its value on the right.','list'],
+  ['One Label, Many Exercises','When a label covers more than one exercise, or only names a muscle, Lift asks which one you mean.','swipe'],
   ['Hammer Strength Lines','Label scanning tells MTS from Plate Loaded, and asks when the label does not say.','tag'],
   ['No Double Exercises','Saving a machine you already have adds the new brand to it, so your library stays clean.','check']]],
  [60,[
@@ -1642,6 +1644,7 @@ function exSetCat(c){const g=$('#xcg');if(g)g.value=c;if(c==='Assisted Machine')
 // The Hammer Strength logo is stylized and often reads as AMMER or TRENGTH. MTS only appears on their MTS line, so it is enough by itself.
 // Hammer Strength without MTS or Plate Loaded on the label is left open (HS_ASK) and the form asks which line it is.
 const HS_ASK='Hammer Strength';
+const LB_GYM=/good\s*life(\s*fitness)?/ig; // the gym's own stickers, not the Life Fitness brand
 const LB_BRANDS=[[/\bmts\b|\bm[i1l]s\b[\s\S]*ammer|ammer[\s\S]*\bm[i1l]s\b/i,'Hammer Strength MTS'],[/ammer[\s\S]*plate[\s-]*loaded|plate[\s-]*loaded[\s\S]*ammer/i,'Hammer Strength Plate Loaded'],[/hammer\s*strength|\bh?ammer\b(?!\s*curl)/i,HS_ASK],[/arsenal[\s\S]*forge|forge\W?x/i,'Arsenal FORGE-X'],[/arsenal[\s\S]*reloaded/i,'Arsenal Reloaded'],[/arsenal/i,'Arsenal M-1'],[/life\s*fitness/i,'Life Fitness'],[/precor/i,'Precor'],[/\bmatrix\b/i,'Matrix'],[/\bhoist\b/i,'Hoist'],[/free\s?motion/i,'Freemotion'],[/\bcybex\b/i,'Cybex'],[/\bparamount\b/i,'Paramount'],[/\bprime\b(?!\s*mover)/i,'Prime']];
 const LB_OTHER=/\b(technogym|nautilus|atlantis|body[- ]?solid|star\s?trac|gym80|panatta|rogue|watson|life\s?gear|bodycraft|true fitness)\b/i;
 const LB_NOISE=/\b(hammer strength|life fitness|arsenal strength|arsenal|precor|matrix|hoist|free ?motion|cybex|paramount|prime|technogym|nautilus|atlantis|star ?trac|panatta|signature|series|select|insignia|optima|discovery|h?ammer(?! curl)|s?t?rength|resolute|vitality|ultra|versa|aura|plus|fitness|mts|forge ?x|reloaded|plate loaded|pin loaded|selectorized|machine)\b/g;
@@ -1653,9 +1656,10 @@ function lbNorm(t){
  return t.trim();
 }
 function readLabel(txt){
+ txt=String(txt||'').replace(LB_GYM,' ');
  const lines=String(txt||'').split(/\n+/).map(l=>l.trim()).filter(l=>/[a-z]{3}/i.test(l));
  const clean=l=>lbNorm(l).replace(LB_NOISE,' ').replace(/\b\d+\w*\b/g,' ').replace(/\s+/g,' ').trim();
- const out={name:'',muscle:'',type:'wr',brand:'',other:'',ex:null,lines:[],start:''};
+ const out={name:'',muscle:'',type:'wr',brand:'',other:'',ex:null,exs:[],lines:[],start:''};
  const b=LB_BRANDS.find(b=>b[0].test(txt));if(b)out.brand=b[1];else{const o=String(txt).match(LB_OTHER);if(o)out.other=titleCase(o[0].toLowerCase())}
  const st=String(txt).match(/(?:start(?:ing)?|initial)\s*(?:weight|resistance|load)\D{0,12}(\d{1,3}(?:\.\d)?)\s*(lbs?|kgs?)?/i);if(st)out.start=st[1]+(st[2]?' '+st[2].toLowerCase().replace(/s$/,''):'');
  // Short lines can be the name. A name can also be split over two lines.
@@ -1667,6 +1671,8 @@ function readLabel(txt){
  let best=null;
  const look=arr=>arr.forEach((l,i)=>lib.forEach(({x,b})=>{if(!has(l,b))return;const w=b.split(' ').length,ex=l.split(' ').length-w,sc=w*10-ex*2-i*.01;if(!best||sc>best.sc)best={x,b,l,sc,ex}}));
  look(cand);
+ // Every library machine named on a short line of its own, for labels that cover more than one exercise
+ c.forEach(l=>{if(!l||l.split(' ').length>7)return;const m=lib.filter(({b})=>has(l,b));m.filter(a=>!m.some(z=>z!==a&&z.b!==a.b&&has(z.b,a.b))).forEach(({x})=>{if(!out.exs.includes(x))out.exs.push(x)})});
  if(best){out.type=best.x.type;out.muscle=best.x.muscle;
   if(best.ex===0){out.ex=best.x;out.name=best.x.name}else out.name=titleCase(best.l)+' (Machine)'}
  else{const l=cand.filter(l=>LB_MOVE.test(l)).sort((a,b)=>a.split(' ').length-b.split(' ').length)[0];if(l)out.name=titleCase(l)+' (Machine)'}
@@ -1687,10 +1693,17 @@ function xStat(){
  el.style.display=m?'block':'none';
  el.textContent=!m?'':m.have?'You already have this one. Save will use it.':m.b?`In your library. Save adds the ${m.b} version.`:'In your library. Choose the brand to add it.';
 }
+// What the last scan offered: exercises to choose between, or just a muscle, and whether a brand was picked by hand
+let lbOpt={exs:[],body:'',picked:false};
+function topBrands(){
+ const n={};S.workouts.forEach(w=>w.entries.forEach(e=>{const x=S.exercises.find(y=>y.id===e.ex);const b=(x&&x.fixed&&x.brand)||(x&&isMachine(x)&&e.brand);if(b&&MBRANDS.includes(b))n[b]=(n[b]||0)+1}));
+ return [...new Set([...Object.keys(n).sort((a,b)=>n[b]-n[a]),'Life Fitness','Hammer Strength MTS','Freemotion','Precor'])].slice(0,4);
+}
+function setBrand(v){const q=$('#xb'),a=isArs(v),p=q.querySelector('option[value=""]');q.value=a?'Arsenal':v;if(a)$('#xl').value=v;$('#xlwrap').style.display=a?'block':'none';if(p&&q.value)p.remove();$('#xhs').style.display='none';lbOpt.picked=true;xStat()}
 function lbFill(nameLine){
  const ta=$('#xlb'),box=$('#xlbout');if(!ta||!box)return;
  const txt=ta.value;if(!txt.trim()){box.innerHTML='';return}
- const r=readLabel(txt);
+ const r=readLabel(txt),hand=lbOpt.picked?($('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value):'';
  if(nameLine){const q=readLabel(nameLine);r.ex=q.ex;r.name=q.name||titleCase(nameLine)+' (Machine)';r.muscle=q.muscle||(LB_MUSCLE.find(m=>m[0].test(lbNorm(nameLine)))||[])[1]||'';r.type=q.type}
  if(!r.muscle){const m=LB_BODY.find(b=>txt.split('\n').some(l=>b[0].test(lbClean(l))));if(m)r.muscle=m[1]}
  if(r.name){
@@ -1698,16 +1711,18 @@ function lbFill(nameLine){
   $('#xt').value=r.type;
   const m=$('#xm'),o=$('#xmo'),known=BODY_ALL.includes(r.muscle);m.value=known?r.muscle:(r.muscle?'__other':'');o.value=known?'':r.muscle;o.style.display=r.muscle&&!known?'block':'none';
  }
+ if(!r.name&&lbOpt.body){exSetCat('Machine');$('#xm').value=lbOpt.body;$('#xmo').style.display='none'}
  const ask=r.brand===HS_ASK;if(ask)r.brand='';
+ if(!r.brand&&nameLine&&hand)r.brand=hand;
  if(r.brand){const xb=$('#xb'),v=isArs(r.brand)?'Arsenal':r.brand;if([...xb.options].some(o=>o.value===v)){xb.value=v;$('#xlwrap').style.display=v==='Arsenal'?'block':'none';if(v==='Arsenal')$('#xl').value=r.brand}else r.brand=''}
  // No brand read: leave it unpicked so Save asks for it, rather than quietly saving the default
- const xq=$('#xb'),ph=xq.querySelector('option[value=""]');if(ph)ph.remove();if(r.name&&!r.brand){xq.insertAdjacentHTML('afterbegin','<option value="">Choose</option>');xq.value='';$('#xlwrap').style.display='none'}
- $('#xhs').style.display=r.name&&ask?'block':'none';
+ const xq=$('#xb'),ph=xq.querySelector('option[value=""]');if(ph)ph.remove();const mc=r.name||lbOpt.body;if(mc&&!r.brand){xq.insertAdjacentHTML('afterbegin','<option value="">Choose</option>');xq.value='';$('#xlwrap').style.display='none'}
+ {const h=$('#xhs');h.style.display=mc&&!r.brand?'block':'none';h.innerHTML=`<span>${ask?'Which Hammer Strength?':'Which brand?'}</span><div>${(ask?[['Hammer Strength MTS','MTS'],['Hammer Strength Plate Loaded','Plate Loaded']]:topBrands().map(b=>[b,b.replace('Hammer Strength','Hammer')])).map(([v,l])=>`<button data-a="lb-hs" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`}
  const sb=$('#xscan');if(sb)sb.lastChild.textContent='Scan Again';
- const nm=lbNorm(r.name.replace(/\([^)]*\)/g,'')),chips=r.ex?[]:r.lines.filter(l=>l!==nm&&l.length>3&&!LB_BODY.some(b=>b[0].test(l)));
+ const nm=lbNorm(r.name.replace(/\([^)]*\)/g,'')),opts=(lbOpt.exs.length>1?lbOpt.exs.map(ex):lbOpt.body?S.exercises.filter(x=>!x.fixed&&!x.single&&!x.joined&&isMachine(x)&&!isAsst(x)&&x.muscle===lbOpt.body):[]).slice(0,6),chips=r.ex||opts.length?[]:r.lines.filter(l=>l!==nm&&l.length>3&&!LB_BODY.some(b=>b[0].test(l)));
  const note=[r.brand?'Check the brand matches the machine.':r.other?`The label says ${r.other}, which is not in the brand list. Pick the closest.`:'',r.start?`Start weight on the label: ${r.start}. Add it in Machine Settings.`:''].filter(Boolean).join(' ');
  $('#xnote').textContent=note;
- box.innerHTML=(r.name?'':'<p class="fnote">No name found. Type it, or tap a line from the label.</p>')+(chips.length?(r.name?'<details class="fwrong"><summary>Wrong name?</summary>':'')+`<div class="lbchips">${chips.map(l=>`<button data-a="lb-line" data-v="${esc(l)}">${esc(titleCase(l))}</button>`).join('')}</div>`+(r.name?'</details>':''):'');
+ box.innerHTML=opts.length?`<div class="fpick"><span>${lbOpt.body?`Label says ${esc(lbOpt.body)}. Which exercise?`:'Which exercise?'}</span><div>${opts.map(x=>`<button data-a="lb-line" data-v="${esc(x.name)}" class="${r.ex===x?'on':''}">${esc(x.name.replace(/\s*\(Machine\)/,''))}</button>`).join('')}</div></div>`:(r.name?'':'<p class="fnote">No name found. Type it, or tap a line from the label.</p>')+(chips.length?(r.name?'<details class="fwrong"><summary>Wrong name?</summary>':'')+`<div class="lbchips">${chips.map(l=>`<button data-a="lb-line" data-v="${esc(l)}">${esc(titleCase(l))}</button>`).join('')}</div>`+(r.name?'</details>':''):'');
  xStat();
 }
 // ---- Camera label scanner. Tesseract (in /ocr, about 7 MB, loaded on first use) reads the framed area on the phone; nothing is uploaded.
@@ -1723,12 +1738,12 @@ async function scanReader(){
 }
 const scanMsg=t=>{const m=$('#scan .scm');if(m)m.textContent=t};
 function scanClose(){
- const c=scan;scan=null;const el=$('#scan');if(el)el.remove();if(!c)return;
+ const c=scan;scan=null;if(c)c.dead=true;const el=$('#scan');if(el)el.remove();if(!c)return;
  if(c.stream)c.stream.getTracks().forEach(t=>t.stop());
  if(c.reader)c.reader.then(w=>w.terminate()).catch(()=>{});
 }
 async function scanOpen(){
- scanClose();const c=scan={brands:[],hits:{},busy:false};
+ scanClose();const c=scan={brands:[],hits:{},exs:{},body:{},moves:-9,busy:false};
  const el=document.createElement('div');el.id='scan';el.setAttribute('role','dialog');el.setAttribute('aria-label','Scan Machine Label');
  el.innerHTML='<video playsinline muted autoplay></video><div class="sct"><span>Scan Machine Label</span><button data-a="scan-x" aria-label="Close">✕</button></div><div class="scf"></div><div class="scb"><div class="scm" role="status">Starting the camera…</div><div class="scr"><button data-a="scan-pick">Choose Photo</button><button class="shut" data-a="scan-shot" aria-label="Take Photo" disabled></button><button data-a="scan-type">Type It</button></div><input type="file" accept="image/*" id="scanf" data-f="scanfile" style="display:none"></div>';
  document.body.appendChild(el);
@@ -1747,13 +1762,18 @@ async function scanOpen(){
   if(c.busy||document.hidden||!c.stream.active){await new Promise(r=>setTimeout(r,200));continue}
   let ls;try{ls=await scanRead(c,scanFrame(el,k%4>1),k%2?'11':'6')}catch(_){await new Promise(r=>setTimeout(r,400));continue}
   if(scan!==c)return;if(c.busy)continue;
-  const r=readLabel(ls.map(l=>l.t).join('\n')),ok=r.name&&ls.some(l=>l.c>=70&&LB_MOVE.test(lbNorm(l.t)))&&!ls.some(l=>l.edge&&LB_MOVE.test(lbNorm(l.t)));
+  // Lines touching the side of the frame may be cut short, so they do not count toward the name
+  const r=readLabel(ls.filter(l=>!l.edge).map(l=>l.t).join('\n')),ok=r.name&&ls.some(l=>!l.edge&&l.c>=70&&LB_MOVE.test(lbNorm(l.t)));r.exs.forEach(x=>c.exs[x.id]=(c.exs[x.id]||0)+1);
   if(ok){const n=c.hits[r.name]=(c.hits[r.name]||0)+1;if(r.ex){c.lib=true;if(n>=2&&!(c.best&&c.bestLib)){c.best=ls;c.bestLib=true}}else if(n>=4&&!c.lib&&!c.best)c.best=ls} // a library match beats a half-read name
-  if(c.best&&((c.bestLib&&(b=>b&&b!==HS_ASK)(readLabel(c.brands.join('\n')).brand))||(c.wait=(c.wait||0)+1)>3)){scanDone(c,c.best);return} // up to 3 more looks for the brand
+  if(c.best&&((c.bestLib&&(b=>b&&b!==HS_ASK)(readLabel(c.brands.join('\n')).brand))||Date.now()-(c.since=c.since||Date.now())>1800)){scanDone(c,c.best);return} // a little longer to catch the brand
 // No gym word anywhere: once the same main text has held for a few seconds, use that. Not while a gym name is half in view.
+  // Only a muscle on the label, like BICEP: fill that in and let the person pick the exercise
+  lbBodies(ls).forEach(m=>c.body[m]=(c.body[m]||0)+1);
+  if(ls.some(l=>LB_MOVE.test(lbNorm(l.t))))c.moves=k;
+  {const m=Object.keys(c.body);if(m.length===1&&c.body[m[0]]>=2&&k>=6&&!(c.moves>k-6)&&!c.lib){scanDone(c,ls,null,m[0]);return}}
   if(ls.some(l=>LB_MOVE.test(lbNorm(l.t))))c.plain=[];else if(ls.length){
    c.plain=(c.plain||[]).slice(-7);c.plain.push(ls);const g=scanRank(c.plain)[0];
-   if(c.plain.length>=7&&g&&g.n>=4&&g.c>=80&&!g.edge){scanDone(c,ls,scanRank(c.plain));return}
+   if(c.plain.length>=7&&g&&g.n>=4&&g.c>=80&&!g.edge&&!Object.keys(c.body).length){scanDone(c,ls,scanRank(c.plain));return}
   }
   el.classList.toggle('hit',!!ok);
   scanMsg(ok?r.name:ls.length?'Reading… hold steady, or tap the button to use this view.':'Fit the exercise name inside the frame.');
@@ -1802,6 +1822,7 @@ function lbSnap(t){
 // A line that is only a muscle group says what the machine trains, not what it is called
 const LB_BODY=[[/^hamstrings?$/,'Hamstrings'],[/^(quads?|quadriceps?)$/,'Quads'],[/^(glutes?|gluteus|gluteals)$/,'Glutes'],[/^(calf|calves)$/,'Calves'],[/^(chest|pecs?|pectorals?)$/,'Chest'],[/^(shoulders?|delts?|deltoids?)$/,'Shoulders'],[/^(lats?|latissimus( dorsi)?)$/,'Lats'],[/^(back|upper back|rhomboids?)$/,'Upper Back'],[/^biceps?$/,'Biceps'],[/^triceps?$/,'Triceps'],[/^(abs?|abdominals?|core|ab crunch)$/,'Abs'],[/^(traps?|trapezius)$/,'Traps']];
 const lbClean=t=>lbNorm(t).replace(LB_NOISE,' ').replace(/\b\d+\w*\b/g,' ').replace(/\s+/g,' ').trim();
+const lbBodies=ls=>[...new Set(ls.filter(l=>l.c>=70&&!l.edge).map(l=>(LB_BODY.find(b=>b[0].test(lbClean(l.t)))||[])[1]).filter(Boolean))];
 // The label's main text, for names with no gym word in them: the biggest clear line, agreed on by as many reads as possible.
 // reads is a list of reads, each a list of lines. Returns [{t,c,n,score}], best first.
 function scanRank(reads){
@@ -1820,17 +1841,18 @@ function scanRank(reads){
  return gs;
 }
 async function scanRead(c,cv,mode){
- const w=await c.reader;await w.setParameters({tessedit_pageseg_mode:mode});
+ const w=await c.reader;if(c.dead)throw 0;await w.setParameters({tessedit_pageseg_mode:mode});if(c.dead)throw 0;
  const {data}=await w.recognize(cv,{},{blocks:true,text:false});
- const ls=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).map(l=>({t:lbSnap(l.text.trim()),c:l.confidence,h:(l.bbox.y1-l.bbox.y0)/cv._z,y:l.bbox.y0/cv._z,edge:l.bbox.x0<cv.width*.015||l.bbox.x1>cv.width*.985})).filter(l=>l.c>=50&&/[a-z]{3}/i.test(l.t));
+ const ls=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).map(l=>({t:(t=>l.confidence<88?lbSnap(t):t)(l.text.trim().replace(LB_GYM,' ').trim()),c:l.confidence,h:(l.bbox.y1-l.bbox.y0)/cv._z,y:l.bbox.y0/cv._z,edge:l.bbox.x0<cv.width*.015||l.bbox.x1>cv.width*.985})).filter(l=>l.c>=50&&/[a-z]{3}/i.test(l.t));
  ls.forEach(l=>{if((LB_BRANDS.some(b=>b[0].test(l.t))||LB_OTHER.test(l.t))&&!c.brands.includes(l.t))c.brands.push(l.t)});
  return ls;
 }
-function scanDone(c,ls,rank){
+function scanDone(c,ls,rank,body){
  const t=rank?rank.slice(0,6).map(g=>g.t):ls.map(l=>l.t);
  if(rank)ls.forEach(l=>{if(LB_BODY.some(b=>b[0].test(lbClean(l.t)))&&!t.includes(l.t))t.push(l.t)});
  c.brands.forEach(b=>{if(!t.includes(b))t.push(b)});
  scanClose();const ta=$('#xlb');if(!ta)return;ta.value=t.join('\n');
+ lbOpt={exs:body||rank?[]:Object.keys(c.exs).filter(id=>c.exs[id]>=(c.still?1:2)||readLabel(ta.value).exs.some(x=>x.id===id)),body:body||'',picked:false};
  if(rank&&rank.length)lbFill(rank[0].t);else lbFill();
  const m=$('#modal .msheet');if(m)m.scrollTop=0;
 }
@@ -1840,18 +1862,18 @@ async function scanStill(get){
  try{
   const cvs=await get();if(c.stream)v.pause();
   // Different layouts of reading catch different lines, so keep trying until a name from the library turns up
-  const reads=[];let hit=null,extra=0;
+  const reads=[];let hit=null,extra=0;c.exs={};c.still=true;
   reads:for(const cv of cvs)for(const m of ['11','6']){
-   const l2=await scanRead(c,cv,m);if(scan!==c)return;reads.push(l2);
+   const l2=await scanRead(c,cv,m);if(scan!==c)return;reads.push(l2);readLabel(l2.map(l=>l.t).join('\n')).exs.forEach(x=>c.exs[x.id]=(c.exs[x.id]||0)+1);
    if(!hit&&readLabel(l2.map(l=>l.t).join('\n')).ex)hit=l2;
    if(hit&&((b=>b&&b!==HS_ASK)(readLabel(c.brands.join('\n')).brand)||++extra>2))break reads; // two more looks for the brand
   }
   if(hit){scanDone(c,hit);return}
-  const all=reads.flat(),named=reads.map(r=>[r,readLabel(r.filter(l=>l.c>=65).map(l=>l.t).join('\n')).name]).filter(r=>r[1]).sort((a,b)=>b[1].length-a[1].length)[0],rank=scanRank(reads);
+  const all=reads.flat(),named=reads.map(r=>[r,readLabel(r.filter(l=>l.c>=65).map(l=>l.t).join('\n')).name]).filter(r=>r[1]).sort((a,b)=>b[1].length-a[1].length)[0],rank=scanRank(reads).filter(g=>g.c>=80&&(g.n>=2||g.c>=92)),bs=lbBodies(all);
   if(named){scanDone(c,named[0]);return}
+  if(bs.length===1){scanDone(c,all.filter(l=>l.c>=80),null,bs[0]);return}
   if(rank.length){scanDone(c,all,rank);return}
-  if(all.length){scanDone(c,all);return}
-  scanMsg('No words found. Move closer, or try more light.');
+  scanMsg(all.length?'No clear name found. Move closer so the name fills the picture.':'No words found. Move closer, or try more light.');
  }catch(_){if(scan===c)scanMsg('That did not work. Try again.')}
  await new Promise(r=>setTimeout(r,1500));if(scan===c){if(c.stream)v.play().catch(()=>{});c.busy=false}
 }
@@ -1861,6 +1883,7 @@ function exForm(e,preName){
  if(isNew){const dc=detectCat(e.name);if(dc==='Machine')e.machine=true;else if(dc==='Smith Machine'){e.machine=true;e.cat=dc}else if(dc==='Assisted Machine'){e.machine=true;e.asst=true;e.type='wr'}else if(dc)e.cat=dc}
  const curCat=e.machine?(isSmith(e)?'Smith Machine':(isAsst(e)?'Assisted Machine':'Machine')):(e.cat||'');
  const oth=!!e.muscle&&!BODY_ALL.includes(e.muscle),row=(l,id,f,o,x)=>`<div class="fr"><label for="${id}">${l}</label><select id="${id}"${f?` data-f="${f}"`:''}>${o}</select></div>${x||''}`;
+ lbOpt={exs:[],body:'',picked:false};
  modal(`<div class="fh"><h3>${isNew?'New':'Edit'} Exercise</h3>${isNew?`<button class="lb" id="xscan" data-a="scan-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/></svg><span>Scan Label</span></button>`:''}</div>
  <input id="xn" class="fname" data-f="exname" value="${esc(e.name)}" autocapitalize="words" placeholder="Exercise Name" aria-label="Exercise Name">
  ${isNew?'<div id="xstat" class="fstat" role="status" style="display:none"></div><textarea id="xlb" data-f="exlabel" style="display:none" aria-label="Label Text"></textarea><div id="xlbout"></div>':''}
@@ -2423,7 +2446,7 @@ document.addEventListener('click',e=>{
   case 'scan-pick':$('#scanf').click();break;
   case 'scan-shot':scanStill(async()=>{const v=$('#scan video');return [scanFrame($('#scan')),scanFrame($('#scan'),true),scanGray(v,0,0,v.videoWidth,v.videoHeight,1800,true)]});break;
   case 'lb-line':lbFill(d.v);break;
-  case 'lb-hs':{const q=$('#xb'),p=q.querySelector('option[value=""]');q.value=d.v;if(p)p.remove();$('#xhs').style.display='none';xStat();break}
+  case 'lb-hs':setBrand(d.v);break;
   case 'save-ex':{const n=titleCase($('#xn').value.trim());if(!n){toast('Name required');break}
    {const q=$('#xb'),m=$('#xmach');if(q&&m&&m.checked&&!q.value){toast('Choose The Machine Brand');q.scrollIntoView({block:'center'});break}}
    {const m=!d.id&&xMatch();if(m&&m.b){const x=brandedEx(m.x,m.b);save();closeModal();if(pick.on){if(!pick.sel.includes(x.id))pick.sel.push(x.id);pkHead();pkList()}else renderAll();toast(m.have?'Already in your library':m.b+' version added');break}}
@@ -2488,7 +2511,7 @@ document.addEventListener('change',e=>{
   if(t.value==='__other'){otherEdit={id:x.id,brand:b,i};renderSheet();const el=document.querySelector('input[data-other="1"]');if(el)el.focus();return}
   const r=getSettings(x,b)[i];if(r){r.v=t.value;save()}renderSheet()}
  else if(f==='exmuscle'){$('#xmo').style.display=t.value==='__other'?'block':'none';xStat()}
- else if(f==='exbrand'){const p=t.value&&t.querySelector('option[value=""]');if(p)p.remove();$('#xhs').style.display='none';setTimeout(xStat);$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
+ else if(f==='exbrand'){const p=t.value&&t.querySelector('option[value=""]');if(p)p.remove();$('#xhs').style.display='none';lbOpt.picked=!!t.value;setTimeout(xStat);$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
  else if(f==='machtoggle'){$('#xbwrap').style.display=t.checked?'block':'none';const g=$('#xcg');if(g){if(t.checked){if(g.value!=='Smith Machine'&&g.value!=='Assisted Machine')g.value='Machine'}else if(g.value==='Machine'||g.value==='Smith Machine'||g.value==='Assisted Machine')g.value=''}exStUpdate()}
  else if(f==='grip'){const en=S.active.entries[+t.dataset.ei];en[t.dataset.k]=t.value;save();renderSheet()}
  else if(f==='handle'){const ei=+t.dataset.ei,en=S.active.entries[ei];if(t.value==='__other'){openHandleModal(ei);return}en.handle=t.value;save();renderSheet()}
