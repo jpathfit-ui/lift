@@ -306,6 +306,21 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 textarea{min-height:120px;font:16px monospace}
 textarea.pastebox{min-height:150px;border:1.5px dashed var(--ac);background:var(--acbg);color:var(--tx)}
 textarea.pastebox::placeholder{color:var(--ac);opacity:.7}
+#scan{position:fixed;inset:0;z-index:25;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden}
+#scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scan .sct{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;font-size:18px;font-weight:700;background:linear-gradient(#000b,#0000)}
+#scan .sct button{background:#ffffff2e;color:#fff;width:44px;height:44px;padding:0;font-size:18px;border-radius:50%}
+#scan .scf{position:relative;margin:auto 6%;height:36%;border-radius:18px;border:3px solid #fff;box-shadow:0 0 0 100vmax #0007;transition:border-color .2s}
+#scan.hit .scf{border-color:#22c55e}
+#scan .scb{position:relative;padding:16px 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
+#scan .scm{min-height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;line-height:1.35}
+#scan .scr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-top:12px}
+#scan .scr button{background:#ffffff2e;color:#fff;font-weight:700;min-height:46px}
+#scan .scr .shut{width:72px;height:72px;border-radius:50%;padding:0;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff}
+#scan .scr .shut:disabled{opacity:.4}
+#scan.nocam .scf,#scan.nocam .shut{visibility:hidden}
+.lbbt{display:flex;gap:8px;margin-bottom:8px}.lbbt .lb{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}.lbbt svg{width:20px;height:20px}
+.lbbr{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg);font-size:14px;line-height:1.35}.lbbr b{display:block}.lbbr.need{border:2px solid #e08a00}select.need{box-shadow:0 0 0 2px #e08a00}
 .lbres{margin-top:8px;padding:12px;border-radius:12px;background:var(--acbg);color:var(--tx)}
 .lbchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .lbchips button{min-height:40px;padding:8px 12px;font-size:14px;text-align:left;background:var(--bg)}
@@ -930,7 +945,9 @@ function tplSummary(r){
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
 // log: newest version first, each note is [title, text, icon in UIC]
-const RELEASE={v:58,title:'Newest Updates',log:[
+const RELEASE={v:59,title:'Scan Machine Labels',log:[
+ [59,[
+  ['Scan Machine Labels','In New Exercise, tap Scan Machine Label and point your camera. Lift reads the name and fills in the form by itself. Photos stay on your phone.','camera']]],
  [58,[
   ['Newest Updates','The updates window has a fresh look, with an icon for each update and a heading for each version.','spark']]],
  [57,[
@@ -1000,6 +1017,7 @@ const RELEASE={v:58,title:'Newest Updates',log:[
   ['Smoother Supersets','Check a set and Lift scrolls to the next exercise in the superset. Deleting one exercise frees the other.','link']]]
 ]};
 const UIC={
+camera:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/>',
 dial:'<path d="M3 15a9 9 0 0 1 18 0M12 15l4-5"/><circle cx="12" cy="15" r="1.6"/><path d="M5 19h14"/>',
 pad:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 8h.01M12 8h.01M15.5 8h.01M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h3.5" stroke-width="2.4"/>',
 scale:'<path d="M9 7.5h6M6.5 9h11a1.5 1.5 0 0 1 1.5 1.3l1.2 8.4a2 2 0 0 1-2 2.3H5.800a2 2 0 0 1-2-2.300l1.200-8.400A1.500 1.500 0 0 1 6.500 9z"/><circle cx="12" cy="5" r="2.500"/><path d="M12 13v4M10 15h4"/>',
@@ -1604,7 +1622,7 @@ const detectCat=n=>{n=String(n||'').toLowerCase();if(/assisted/.test(n)&&!/\(\s*
 function exStUpdate(){const w=$('#xcbwrap');if(!w)return;const g=$('#xcg'),n=$('#xn'),t=$('#xt'),m=$('#xmach');w.style.display=catOf({name:n?n.value:'',type:t?t.value:'wr',cat:g?g.value:'',machine:!!(m&&m.checked)})==='Cable'?'block':'none'}
 function exSetCat(c){const g=$('#xcg');if(g)g.value=c;if(c==='Assisted Machine'){const t=$('#xt');if(t)t.value='wr'}const m=$('#xmach');if(m){const mc=c==='Machine'||c==='Smith Machine'||c==='Assisted Machine',sm=c==='Smith Machine';m.checked=mc;const b=$('#xbwrap');if(b)b.style.display=mc?'block':'none';const xb=$('#xb');if(xb&&mc){const cur=xb.value==='Arsenal'?ARS[0]:xb.value;xb.innerHTML=brandOpts(sm?(SMITH_BRANDS.includes(cur)?cur:SMITH_BRANDS[0]):(MBRANDS.includes(cur)?cur:MBRANDS[0]),sm);const l=$('#xlwrap');if(l)l.style.display=!sm&&xb.value==='Arsenal'?'block':'none'}}exStUpdate()}
 // ---- New Exercise from the words on a machine label (pasted, or put in with the phone's Scan Text). No AI, works offline.
-const LB_BRANDS=[[/hammer\s*strength[\s\S]*\bmts\b|\bmts\b[\s\S]*hammer\s*strength/i,'Hammer Strength MTS'],[/hammer\s*strength/i,'Hammer Strength Plate Loaded'],[/arsenal[\s\S]*forge|forge\W?x/i,'Arsenal FORGE-X'],[/arsenal[\s\S]*reloaded/i,'Arsenal Reloaded'],[/arsenal/i,'Arsenal M-1'],[/life\s*fitness/i,'Life Fitness'],[/precor/i,'Precor'],[/\bmatrix\b/i,'Matrix'],[/\bhoist\b/i,'Hoist'],[/free\s?motion/i,'Freemotion'],[/\bcybex\b/i,'Cybex'],[/\bparamount\b/i,'Paramount'],[/\bprime\b(?!\s*mover)/i,'Prime']];
+const LB_BRANDS=[[/hammer\s*strength[\s\S]*\bmts\b|\bmts\b[\s\S]*hammer\s*strength/i,'Hammer Strength MTS'],[/hammer\s*strength|\bhammer\b(?!\s*curl)/i,'Hammer Strength Plate Loaded'],[/arsenal[\s\S]*forge|forge\W?x/i,'Arsenal FORGE-X'],[/arsenal[\s\S]*reloaded/i,'Arsenal Reloaded'],[/arsenal/i,'Arsenal M-1'],[/life\s*fitness/i,'Life Fitness'],[/precor/i,'Precor'],[/\bmatrix\b/i,'Matrix'],[/\bhoist\b/i,'Hoist'],[/free\s?motion/i,'Freemotion'],[/\bcybex\b/i,'Cybex'],[/\bparamount\b/i,'Paramount'],[/\bprime\b(?!\s*mover)/i,'Prime']];
 const LB_OTHER=/\b(technogym|nautilus|atlantis|body[- ]?solid|star\s?trac|gym80|panatta|rogue|watson|life\s?gear|bodycraft|true fitness)\b/i;
 const LB_NOISE=/\b(hammer strength|life fitness|arsenal strength|arsenal|precor|matrix|hoist|free ?motion|cybex|paramount|prime|technogym|nautilus|atlantis|star ?trac|panatta|signature|series|select|insignia|optima|discovery|resolute|vitality|ultra|versa|aura|plus|fitness|mts|forge ?x|reloaded|plate loaded|pin loaded|selectorized|machine)\b/g;
 const LB_MOVE=/\b(curl|press|row|raise|extension|fly|pulldown|pullover|pushdown|squat|dip|crunch|abduction|adduction|kickback|thrust|shrug|rotation|deadlift|lunge|pull up|chin up|hyperextension)\b/;
@@ -1647,16 +1665,132 @@ function lbFill(nameLine){
   const m=$('#xm'),o=$('#xmo'),known=BODY_ALL.includes(r.muscle);m.value=known?r.muscle:(r.muscle?'__other':'');o.value=known?'':r.muscle;o.style.display=r.muscle&&!known?'block':'none';
  }
  if(r.brand){const xb=$('#xb'),v=isArs(r.brand)?'Arsenal':r.brand;if([...xb.options].some(o=>o.value===v)){xb.value=v;$('#xlwrap').style.display=v==='Arsenal'?'block':'none';if(v==='Arsenal')$('#xl').value=r.brand}else r.brand=''}
+ // No brand read: leave it unpicked so Save asks for it, rather than quietly saving the default
+ const xq=$('#xb'),ph=xq.querySelector('option[value=""]');if(ph)ph.remove();if(r.name&&!r.brand){xq.insertAdjacentHTML('afterbegin','<option value="">Choose Brand…</option>');xq.value='';$('#xlwrap').style.display='none'}xq.classList.toggle('need',!xq.value);
  const chips=r.lines.filter(l=>!r.name||lbNorm(r.name.replace(/\([^)]*\)/g,''))!==l);
- const brand=r.brand?`Brand: ${esc(r.brand)}.`:r.other?`${esc(r.other)} is not in the brand list. Check Default Machine below.`:'Brand not found. Check Default Machine below.';
- box.innerHTML=`<div class="lbres">${r.name?`<b>${r.ex?'Already In Your Library':'Filled In From The Label'}</b><div>${esc(r.name)}</div>`:'<b>No Exercise Name Found</b><div>Tap the line that is the name, or type it below.</div>'}<div class="sm mut">${brand}${r.start?` Start weight on the label: ${esc(r.start)}. Add it in the machine settings.`:''}</div>${r.ex?`<button class="lb full" style="margin-top:8px" data-a="lb-have" data-id="${r.ex.id}">Use The One I Have</button>`:''}${chips.length?`<div class="sm mut" style="margin-top:8px">${r.name?'Wrong name? Tap the right line.':'Lines From The Label'}</div><div class="lbchips">${chips.map(l=>`<button data-a="lb-line" data-v="${esc(l)}">${esc(titleCase(l))}</button>`).join('')}</div>`:''}</div>`;
+ const brand=r.brand?`<b>Brand: ${esc(r.brand)}</b>Check it matches the machine.`:r.other?`<b>Brand: Not In The List</b>The label says ${esc(r.other)}. Pick one under Default Machine.`:'<b>Brand: Not Found</b>Pick it under Default Machine.';
+ box.innerHTML=`<div class="lbres">${r.name?`<b>${r.ex?'Already In Your Library':'Filled In From The Label'}</b><div>${esc(r.name)}</div>`:'<b>No Exercise Name Found</b><div>Tap the line that is the name, or type it below.</div>'}<div class="lbbr${r.brand?'':' need'}">${brand}${r.start?` Start weight on the label: ${esc(r.start)}. Add it in the machine settings.`:''}</div>${r.ex?`<button class="lb full" style="margin-top:8px" data-a="lb-have" data-id="${r.ex.id}">Use The One I Have</button>`:''}${chips.length?`<div class="sm mut" style="margin-top:8px">${r.name?'Wrong name? Tap the right line.':'Lines From The Label'}</div><div class="lbchips">${chips.map(l=>`<button data-a="lb-line" data-v="${esc(l)}">${esc(titleCase(l))}</button>`).join('')}</div>`:''}</div>`;
 }
+// ---- Camera label scanner. Tesseract (in /ocr, about 7 MB, loaded on first use) reads the framed area on the phone; nothing is uploaded.
+// It keeps reading until the same name shows up twice (four times for a name not in the library), then fills the form.
+// Names touching the side of the frame are ignored, since part of the name may be cut off. The shutter uses whatever is in view.
+let scan=null;
+const loadJS=u=>new Promise((ok,no)=>{if(window.Tesseract)return ok();const t=document.createElement('script');t.src=u;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+async function scanReader(){
+ const at=f=>new URL('ocr/'+f,location.href).href;await loadJS(at('tesseract.min.js'));
+ const simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+ const wk=await Tesseract.createWorker('eng',1,{workerPath:at('worker.min.js'),corePath:at(simd?'tesseract-core-simd-lstm.wasm.js':'tesseract-core-lstm.wasm.js'),langPath:new URL('ocr',location.href).href,workerBlobURL:false,cacheMethod:'none',gzip:true});
+ return wk;
+}
+const scanMsg=t=>{const m=$('#scan .scm');if(m)m.textContent=t};
+function scanClose(){
+ const c=scan;scan=null;const el=$('#scan');if(el)el.remove();if(!c)return;
+ if(c.stream)c.stream.getTracks().forEach(t=>t.stop());
+ if(c.reader)c.reader.then(w=>w.terminate()).catch(()=>{});
+}
+async function scanOpen(){
+ scanClose();const c=scan={brands:[],hits:{},busy:false};
+ const el=document.createElement('div');el.id='scan';el.setAttribute('role','dialog');el.setAttribute('aria-label','Scan Machine Label');
+ el.innerHTML='<video playsinline muted autoplay></video><div class="sct"><span>Scan Machine Label</span><button data-a="scan-x" aria-label="Close">✕</button></div><div class="scf"></div><div class="scb"><div class="scm" role="status">Starting the camera…</div><div class="scr"><button data-a="scan-pick">Choose Photo</button><button class="shut" data-a="scan-shot" aria-label="Take Photo" disabled></button><button data-a="scan-type">Type It</button></div><input type="file" accept="image/*" id="scanf" data-f="scanfile" style="display:none"></div>';
+ document.body.appendChild(el);
+ c.reader=scanReader();c.reader.catch(()=>{});
+ try{
+  if(!navigator.mediaDevices)throw 0;
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
+  if(scan!==c){st.getTracks().forEach(t=>t.stop());return}
+  c.stream=st;const v=el.querySelector('video');v.srcObject=st;await v.play();
+ }catch(_){if(scan===c){el.classList.add('nocam');scanMsg('Lift can\'t use the camera here. Tap Choose Photo to take or pick a picture of the label.')}return}
+ if(scan!==c)return;
+ el.querySelector('.shut').disabled=false;scanMsg('Getting the reader ready. The first time takes a little longer.');
+ try{await c.reader}catch(_){if(scan===c)scanMsg('The label reader could not load. Check your connection, then close and try again.');return}
+ if(scan!==c)return;scanMsg('Fit the exercise name inside the frame.');
+ for(let k=0;scan===c;k++){
+  if(c.busy||document.hidden||!c.stream.active){await new Promise(r=>setTimeout(r,200));continue}
+  let ls;try{ls=await scanRead(c,scanFrame(el,k%4>1),k%2?'11':'6')}catch(_){await new Promise(r=>setTimeout(r,400));continue}
+  if(scan!==c)return;if(c.busy)continue;
+  const r=readLabel(ls.map(l=>l.t).join('\n')),ok=r.name&&ls.some(l=>l.c>=70&&LB_MOVE.test(lbNorm(l.t)))&&!ls.some(l=>l.edge&&LB_MOVE.test(lbNorm(l.t)));
+  if(ok){const n=c.hits[r.name]=(c.hits[r.name]||0)+1;if(r.ex){c.lib=true;if(n>=2&&!(c.best&&c.bestLib)){c.best=ls;c.bestLib=true}}else if(n>=4&&!c.lib&&!c.best)c.best=ls} // a library match beats a half-read name
+  if(c.best&&((c.brands.length&&c.bestLib)||(c.wait=(c.wait||0)+1)>3)){scanDone(c,c.best);return} // up to 3 more looks for the brand
+  el.classList.toggle('hit',!!ok);
+  scanMsg(ok?r.name:ls.length?'Reading… hold steady, or tap the button to use this view.':'Fit the exercise name inside the frame.');
+  await new Promise(r=>setTimeout(r,80));
+ }
+}
+// The part of the video under the frame, in the video's own pixels
+function scanFrame(el,flat){
+ const v=el.querySelector('video'),b=el.querySelector('.scf').getBoundingClientRect(),V=v.getBoundingClientRect(),k=Math.max(V.width/v.videoWidth,V.height/v.videoHeight);
+ const ox=(v.videoWidth*k-V.width)/2,oy=(v.videoHeight*k-V.height)/2;
+ return scanGray(v,(b.left-V.left+ox)/k,(b.top-V.top+oy)/k,b.width/k,b.height/k,1100,flat);
+}
+// Gray copy for the reader. flat evens out glare and shadow by comparing each spot with the area around it; without it the whole picture is stretched the same way.
+function scanGray(src,x,y,w,h,max,flat){
+ const z=Math.min(1.5,max/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*z);cv.height=Math.round(h*z);
+ const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(src,x,y,w,h,0,0,cv.width,cv.height);
+ const im=g.getImageData(0,0,cv.width,cv.height),d=im.data,H=new Uint32Array(256),n=d.length/4;
+ for(let i=0;i<d.length;i+=4){const l=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;d[i]=l;H[l]++}
+ if(flat){
+  g.putImageData(im,0,0);const s1=document.createElement('canvas'),sw=s1.width=16,sh=s1.height=Math.max(4,Math.round(16*cv.height/cv.width)),q=s1.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(cv,0,0,sw,sh);
+  const s2=document.createElement('canvas');s2.width=cv.width;s2.height=cv.height;const r=s2.getContext('2d',{willReadFrequently:true});r.imageSmoothingQuality='high';r.drawImage(s1,0,0,s2.width,s2.height);const m=r.getImageData(0,0,s2.width,s2.height).data;
+  H.fill(0);for(let i=0;i<d.length;i+=4){const l=Math.max(0,Math.min(255,128+(d[i]-m[i])*1.2))|0;d[i]=l;H[l]++}
+ }
+ let lo=0,hi=255,a=0;while(lo<254&&(a+=H[lo])<n*.02)lo++;a=0;while(hi>lo+1&&(a+=H[hi])<n*.02)hi--;
+ for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=Math.max(0,Math.min(255,(d[i]-lo)*255/(hi-lo)));
+ g.putImageData(im,0,0);return cv;
+}
+// Labels use a small set of words, so a word one letter off (two in long ones) snaps to the gym word it must be: CURI to CURL, HAMNER to HAMMER
+let lbWordsN=-1,lbWords=null;
+function lbVocab(){
+ if(lbWords&&lbWordsN===S.exercises.length)return lbWords;lbWordsN=S.exercises.length;
+ const t=S.exercises.filter(x=>isMachine(x)).map(x=>x.name).join(' ')+' '+BODY_ALL.join(' ')+' hammer strength life fitness precor matrix hoist freemotion cybex paramount prime arsenal reloaded technogym nautilus atlantis panatta series signature plate loaded curl press row raise extension pulldown pullover pushdown squat crunch abduction adduction kickback thrust shrug rotation deadlift lunge seated standing lying prone incline decline lateral assisted chest shoulder leg calf glute biceps triceps back torso rear delt pectoral abdominal converging diverging linear high low iso dip chin pull lat fly hip';
+ return lbWords=new Set(t.toLowerCase().match(/[a-z]{3,}/g));
+}
+function editDist(a,b,max){
+ if(Math.abs(a.length-b.length)>max)return 9;let p=[...Array(b.length+1).keys()];
+ for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}
+ return p[b.length];
+}
+function lbSnap(t){
+ const V=lbVocab();
+ return t.replace(/[A-Za-z0-9|]{4,}/g,w=>{const l=w.toLowerCase();if(V.has(l)||/^\d+$/.test(l))return w;
+  const max=l.length>=8?2:1;let best=null,bd=max+1,tie=false;V.forEach(v=>{if(v.length<4)return;const d=editDist(l,v,max);if(d<bd){bd=d;best=v;tie=false}else if(d===bd&&d<=max)tie=true});
+  return best&&!tie?(w===w.toUpperCase()?best.toUpperCase():best):w});
+}
+async function scanRead(c,cv,mode){
+ const w=await c.reader;await w.setParameters({tessedit_pageseg_mode:mode});
+ const {data}=await w.recognize(cv,{},{blocks:true,text:false});
+ const ls=(data.blocks||[]).flatMap(b=>b.paragraphs.flatMap(p=>p.lines)).map(l=>({t:lbSnap(l.text.trim()),c:l.confidence,edge:l.bbox.x0<cv.width*.015||l.bbox.x1>cv.width*.985})).filter(l=>l.c>=50&&/[a-z]{3}/i.test(l.t));
+ ls.forEach(l=>{if((LB_BRANDS.some(b=>b[0].test(l.t))||LB_OTHER.test(l.t))&&!c.brands.includes(l.t))c.brands.push(l.t)});
+ return ls;
+}
+function scanDone(c,ls){
+ const t=ls.map(l=>l.t);c.brands.forEach(b=>{if(!t.includes(b))t.push(b)});
+ scanClose();const ta=$('#xlb');if(!ta)return;ta.value=t.join('\n');lbFill();const m=$('#modal .msheet');if(m)m.scrollTop=0;
+}
+// A single picture: the shutter's view, or a chosen photo
+async function scanStill(get){
+ const c=scan;if(!c||c.busy)return;c.busy=true;const v=$('#scan video');scanMsg('Reading the label…');
+ try{
+  const cvs=await get();if(c.stream)v.pause();
+  // Different layouts of reading catch different lines, so keep trying until a name from the library turns up
+  let ls=[];
+  reads:for(const cv of cvs)for(const m of ['11','6']){
+   const l2=await scanRead(c,cv,m);if(scan!==c)return;
+   if(readLabel(l2.map(l=>l.t).join('\n')).ex){ls=l2;break reads}
+   ls=ls.concat(l2.filter(a=>!ls.some(b=>b.t===a.t)));
+  }
+  if(scan!==c)return;
+  if(ls.length){scanDone(c,ls);return}
+  scanMsg('No words found. Move closer, or try more light.');
+ }catch(_){if(scan===c)scanMsg('That did not work. Try again.')}
+ await new Promise(r=>setTimeout(r,1500));if(scan===c){if(c.stream)v.play().catch(()=>{});c.busy=false}
+}
+const scanPhoto=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const w=i.naturalWidth,h=i.naturalHeight;ok([scanGray(i,0,0,w,h,1800),scanGray(i,w*.04,h*.25,w*.92,h*.5,1300),scanGray(i,w*.04,h*.25,w*.92,h*.5,1300,true)]);URL.revokeObjectURL(u)};i.onerror=no;i.src=u});
 function exForm(e,preName){
  const isNew=!e;e=e||{name:preName||'',type:'wr',muscle:'',machine:false,brand:''};
  if(isNew){const dc=detectCat(e.name);if(dc==='Machine')e.machine=true;else if(dc==='Smith Machine'){e.machine=true;e.cat=dc}else if(dc==='Assisted Machine'){e.machine=true;e.asst=true;e.type='wr'}else if(dc)e.cat=dc}
  const curCat=e.machine?(isSmith(e)?'Smith Machine':(isAsst(e)?'Assisted Machine':'Machine')):(e.cat||'');
  modal(`<h3>${isNew?'New':'Edit'} Exercise</h3>
- ${isNew?`<button class="lb full" data-a="lb-open" id="xlbbtn">Fill From Machine Label</button><div id="xlbwrap" style="display:none"><p class="sm mut" style="margin:0 0 6px">Tap the box, then tap it again and choose Scan Text (it may be under AutoFill). Point the camera at the label and tap Insert. You can also paste text.</p><textarea id="xlb" data-f="exlabel" class="pastebox" style="min-height:84px" placeholder="Label Text"></textarea><div id="xlbout"></div></div>`:''}
+ ${isNew?`<div class="lbbt"><button class="lb" data-a="scan-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/></svg>Scan Machine Label</button><button data-a="lb-open" id="xlbbtn">Paste</button></div><div id="xlbwrap" style="display:none"><textarea id="xlb" data-f="exlabel" class="pastebox" style="min-height:84px" placeholder="Paste Label Text"></textarea></div><div id="xlbout" style="margin-bottom:8px"></div>`:''}
  <label class="sm mut">Name</label><input id="xn" data-f="exname" value="${esc(e.name)}" autocapitalize="words">
  <label class="sm mut">Type</label><select id="xt" style="text-align:left;text-align-last:left;width:100%">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${e.type===k?'selected':''}>${v.n}</option>`).join('')}</select>
  <label class="sm mut">Body Part</label><select id="xm" data-f="exmuscle" style="text-align:left;text-align-last:left;width:100%"><option value="">Choose…</option>${bodyOptions(e.muscle&&BODY_ALL.includes(e.muscle)?e.muscle:(e.muscle?'__other':''))}<option value="__other" ${e.muscle&&!BODY_ALL.includes(e.muscle)?'selected':''}>Other…</option></select>
@@ -2210,9 +2344,15 @@ document.addEventListener('click',e=>{
   case 'new-named':exForm(null,titleCase(d.name||''));break;
   case 'edit-ex':exForm(S.exercises.find(x=>x.id===d.id));break;
   case 'lb-open':$('#xlbbtn').style.display='none';$('#xlbwrap').style.display='block';$('#xlb').focus();break;
+  case 'scan-open':scanOpen();break;
+  case 'scan-x':scanClose();break;
+  case 'scan-type':scanClose();{const n=$('#xn');if(n)n.focus()}break;
+  case 'scan-pick':$('#scanf').click();break;
+  case 'scan-shot':scanStill(async()=>[scanFrame($('#scan')),scanFrame($('#scan'),true)]);break;
   case 'lb-line':lbFill(d.v);break;
   case 'lb-have':{const x=S.exercises.find(x=>x.id===d.id);if(!x)break;closeModal();if(pick.on){if(!pick.sel.includes(x.id))pick.sel.push(x.id);pkHead();pkList();toast(x.name+' selected')}else exForm(x);break}
   case 'save-ex':{const n=titleCase($('#xn').value.trim());if(!n){toast('Name required');break}
+   {const q=$('#xb'),m=$('#xmach');if(q&&m&&m.checked&&!q.value){toast('Choose The Machine Brand');q.scrollIntoView({block:'center'});break}}
    const mach=$('#xmach'),cg=$('#xcg');const o={name:n,type:$('#xt').value,muscle:titleCase(($('#xm').value==='__other'?$('#xmo').value:$('#xm').value).trim()),mv:$('#xmv').value};
    if(cg){o.cat=(cg.value==='Machine'||cg.value==='Assisted Machine')?'':cg.value;if(cg.value==='Assisted Machine'){o.asst=true;o.type='wr'}else o.asst=cg.value===''?null:false}
    if(mach){o.machine=mach.checked||(!!cg&&(cg.value==='Machine'||cg.value==='Smith Machine'||cg.value==='Assisted Machine'));o.brand=$('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value}
@@ -2250,6 +2390,7 @@ document.addEventListener('input',e=>{
  if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];if(t.dataset.k==='b'){setBase(s,t.value);segsRefresh(s,+t.dataset.ei,+t.dataset.si)}else s[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(s);if(t.dataset.k==='ld')ldApply(S.active.entries[+t.dataset.ei],s);if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save()}
  else if(f==='wname'){S.active.name=t.value;save()}
  else if(f==='exlabel'){lbFill()}
+ else if(f==='scanfile'){const p=t.files&&t.files[0];if(p)scanStill(()=>scanPhoto(p));t.value=''}
  else if(f==='exname'){const c=detectCat(t.value);if(c)exSetCat(c);exStUpdate()}
  else if(f==='restdef'){S.settings.rest=Math.max(5,num(t.value)||90);save()}
  else if(f==='slabel'||f==='sval'){const x=S.exercises.find(x=>x.id===t.dataset.id);if(x){const r=getSettings(x,t.dataset.brand)[+t.dataset.i];if(r){r[f==='slabel'?'k':'v']=t.value;if(r.k==='Start Weight')swRefresh(x,t.dataset.brand);save()}}}
@@ -2272,7 +2413,7 @@ document.addEventListener('change',e=>{
   if(t.value==='__other'){otherEdit={id:x.id,brand:b,i};renderSheet();const el=document.querySelector('input[data-other="1"]');if(el)el.focus();return}
   const r=getSettings(x,b)[i];if(r){r.v=t.value;save()}renderSheet()}
  else if(f==='exmuscle'){$('#xmo').style.display=t.value==='__other'?'block':'none'}
- else if(f==='exbrand'){$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
+ else if(f==='exbrand'){t.classList.toggle('need',!t.value);$('#xlwrap').style.display=t.value==='Arsenal'?'block':'none'}
  else if(f==='machtoggle'){$('#xbwrap').style.display=t.checked?'block':'none';const g=$('#xcg');if(g){if(t.checked){if(g.value!=='Smith Machine'&&g.value!=='Assisted Machine')g.value='Machine'}else if(g.value==='Machine'||g.value==='Smith Machine'||g.value==='Assisted Machine')g.value=''}exStUpdate()}
  else if(f==='grip'){const en=S.active.entries[+t.dataset.ei];en[t.dataset.k]=t.value;save();renderSheet()}
  else if(f==='handle'){const ei=+t.dataset.ei,en=S.active.entries[ei];if(t.value==='__other'){openHandleModal(ei);return}en.handle=t.value;save();renderSheet()}
