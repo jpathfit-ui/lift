@@ -1768,12 +1768,13 @@ async function scanOpen(){
   if(c.best&&((c.bestLib&&(b=>b&&b!==HS_ASK)(readLabel(c.brands.join('\n')).brand))||Date.now()-(c.since=c.since||Date.now())>1800)){scanDone(c,c.best);return} // a little longer to catch the brand
 // No gym word anywhere: once the same main text has held for a few seconds, use that. Not while a gym name is half in view.
   // Only a muscle on the label, like BICEP: fill that in and let the person pick the exercise
+  c.recent=(c.recent||[]).slice(-7);c.recent.push(ls);
   lbBodies(ls).forEach(m=>c.body[m]=(c.body[m]||0)+1);
   if(ls.some(l=>LB_MOVE.test(lbNorm(l.t))))c.moves=k;
-  {const m=Object.keys(c.body);if(m.length===1&&c.body[m[0]]>=2&&k>=6&&!(c.moves>k-6)&&!c.lib){scanDone(c,ls,null,m[0]);return}}
+  {const m=Object.keys(c.body);if(m.length===1&&c.body[m[0]]>=2&&k>=6&&!(c.moves>k-6)&&!c.lib&&bodyLeads(c.recent)){scanDone(c,ls,null,m[0]);return}}
   if(ls.some(l=>LB_MOVE.test(lbNorm(l.t))))c.plain=[];else if(ls.length){
    c.plain=(c.plain||[]).slice(-7);c.plain.push(ls);const g=scanRank(c.plain)[0];
-   if(c.plain.length>=7&&g&&g.n>=4&&g.c>=80&&!g.edge&&!Object.keys(c.body).length){scanDone(c,ls,scanRank(c.plain));return}
+   if(c.plain.length>=7&&g&&g.n>=4&&g.c>=80&&!g.edge&&!(Object.keys(c.body).length&&bodyLeads(c.recent))){scanDone(c,ls,scanRank(c.plain));return}
   }
   el.classList.toggle('hit',!!ok);
   scanMsg(ok?r.name:ls.length?'Reading… hold steady, or tap the button to use this view.':'Fit the exercise name inside the frame.');
@@ -1823,6 +1824,11 @@ function lbSnap(t){
 const LB_BODY=[[/^hamstrings?$/,'Hamstrings'],[/^(quads?|quadriceps?)$/,'Quads'],[/^(glutes?|gluteus|gluteals)$/,'Glutes'],[/^(calf|calves)$/,'Calves'],[/^(chest|pecs?|pectorals?)$/,'Chest'],[/^(shoulders?|delts?|deltoids?)$/,'Shoulders'],[/^(lats?|latissimus( dorsi)?)$/,'Lats'],[/^(back|upper back|rhomboids?)$/,'Upper Back'],[/^biceps?$/,'Biceps'],[/^triceps?$/,'Triceps'],[/^(abs?|abdominals?|core|ab crunch)$/,'Abs'],[/^(traps?|trapezius)$/,'Traps']];
 const lbClean=t=>lbNorm(t).replace(LB_NOISE,' ').replace(/\b\d+\w*\b/g,' ').replace(/\s+/g,' ').trim();
 const lbBodies=ls=>[...new Set(ls.filter(l=>l.c>=70&&!l.edge).map(l=>(LB_BODY.find(b=>b[0].test(lbClean(l.t)))||[])[1]).filter(Boolean))];
+// True when the muscle is the headline, not small print under a bigger name (GLUTE DRIVE over Gluteus)
+function bodyLeads(reads){
+ const bh=Math.max(0,...reads.flat().filter(l=>l.c>=70&&LB_BODY.some(b=>b[0].test(lbClean(l.t)))).map(l=>l.h)),g=scanRank(reads).find(g=>g.c>=80);
+ return !g||g.h[g.h.length>>1]<bh*1.1;
+}
 // The label's main text, for names with no gym word in them: the biggest clear line, agreed on by as many reads as possible.
 // reads is a list of reads, each a list of lines. Returns [{t,c,n,score}], best first.
 function scanRank(reads){
@@ -1853,6 +1859,7 @@ function scanDone(c,ls,rank,body){
  c.brands.forEach(b=>{if(!t.includes(b))t.push(b)});
  scanClose();const ta=$('#xlb');if(!ta)return;ta.value=t.join('\n');
  lbOpt={exs:body||rank?[]:Object.keys(c.exs).filter(id=>c.exs[id]>=(c.still?1:2)||readLabel(ta.value).exs.some(x=>x.id===id)),body:body||'',picked:false};
+ {const nm=id=>' '+lbNorm(ex(id).name.replace(/\([^)]*\)/g,' '))+' ';lbOpt.exs=lbOpt.exs.filter(a=>!lbOpt.exs.some(b=>b!==a&&nm(b)!==nm(a)&&nm(b).includes(nm(a))))}
  if(rank&&rank.length)lbFill(rank[0].t);else lbFill();
  const m=$('#modal .msheet');if(m)m.scrollTop=0;
 }
@@ -1871,7 +1878,7 @@ async function scanStill(get){
   if(hit){scanDone(c,hit);return}
   const all=reads.flat(),named=reads.map(r=>[r,readLabel(r.filter(l=>l.c>=65).map(l=>l.t).join('\n')).name]).filter(r=>r[1]).sort((a,b)=>b[1].length-a[1].length)[0],rank=scanRank(reads).filter(g=>g.c>=80&&(g.n>=2||g.c>=92)),bs=lbBodies(all);
   if(named){scanDone(c,named[0]);return}
-  if(bs.length===1){scanDone(c,all.filter(l=>l.c>=80),null,bs[0]);return}
+  if(bs.length===1&&bodyLeads(reads)){scanDone(c,all.filter(l=>l.c>=80),null,bs[0]);return}
   if(rank.length){scanDone(c,all,rank);return}
   scanMsg(all.length?'No clear name found. Move closer so the name fills the picture.':'No words found. Move closer, or try more light.');
  }catch(_){if(scan===c)scanMsg('That did not work. Try again.')}
