@@ -192,8 +192,13 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .rel .rt b{color:var(--ac);font-weight:800}
 .rel button{flex:none;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;background:var(--st);color:var(--stx)}
 .rel .rx{padding:8px 10px;line-height:0}.rel .rx svg{width:16px;height:16px;color:var(--stx)}
-.relnote{padding:10px 0;border-bottom:1px solid var(--line)}.relnote:last-of-type{border-bottom:0}
-.relnote b{display:block;color:var(--ac);margin-bottom:2px}
+.msheet.upd{display:flex;flex-direction:column;overflow:hidden;padding:0;height:calc(100% - env(safe-area-inset-top) - 24px);max-height:none}
+.updh{position:relative;flex:none;padding:30px 60px 12px;text-align:center}.updh h3{margin:0;font-size:28px;letter-spacing:-.4px}.updh .sq{position:absolute;right:14px;top:14px;width:38px;height:36px;font-size:18px}
+.updb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 20px 16px}
+.updb h4{margin:26px 0 18px;font-size:21px;font-weight:800;letter-spacing:-.3px}.updb h4:first-child{margin-top:14px}
+.updn{display:grid;grid-template-columns:32px 1fr;gap:18px;align-items:center;margin:0 0 24px}
+.updn svg{width:32px;height:32px;color:var(--ac)}.updn b{display:block;font-size:16px;margin-bottom:3px}.updn p{margin:0;font-size:15px;line-height:1.38;color:var(--mut)}
+.updf{flex:none;padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 .swrap{position:relative;overflow:hidden;border-radius:12px;margin:6px 0}
 .swrap .setrow{margin:0;position:relative;background:var(--card);touch-action:pan-y;transition:transform .2s ease}
 .swrap .setrow.done{background:linear-gradient(#2ecc7126,#2ecc7126),var(--card)}
@@ -924,39 +929,110 @@ function tplSummary(r){
 }
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
-const RELEASE={v:57,title:'Extra Reps Fixes',notes:[['Extra Reps Add Up','With extra reps on a set, the Reps box now shows the reps before the extras. Change it and the total updates right away, like 9 +2 = 11.'],['Remove Extra Reps','Tap the ✕ beside +2 to take it off. Tap the number to change it.'],['Fill From Machine Label','New Exercise has a new button. Scan the label on a machine with your phone\'s Scan Text, or paste the words, and Lift fills in the name, body part, category and brand. Check it, then tap Save. It works offline.'],['No Duplicates','If the exercise on the label is already in your library, Lift tells you and lets you use that one.'],['Phone Keyboard Is Back','Weight and reps use your phone\'s own number keyboard again. The Lift number pad is gone. The RIR dial stays.'],['RIR Dial','Tap the RIR box to open a dial under the set. Slide or tap to pick, in half steps up to 5, then 6 to 10. The color and label show the zone: Failure, Near Failure, Hard, Optimal, Moderate or Easy. The button logs the set with that RIR in one tap. Clear removes it.'],['Wider Weight Box','The weight box no longer shrinks and cuts off numbers when a previous set is showing.'],['Workout Time Window','Tap the timer to open a small window with a Minutes wheel. Roll to a number or tap it to type. Hours and minutes show underneath. The keyboard stays down until you tap the number.'],['Slimmer Plate Tray','Plates show on the bar in the order you add them, so 45, 25, 10, 45 looks the way you loaded it. A new set starts with the last set\'s plates and you add on top. All plate bubbles are one size. Tick the set to close the tray. Bar has a small arrow.'],['Finish At The Bottom','A Finish Workout button now sits at the bottom of the workout, above Add Exercises.'],['Drop-Down Arrows','Plates or Weight, and Both or Single arm and leg, show a small arrow and open a choice.'],['Fixes','The finish summary now scrolls to the bottom with the PR card open. This Updates window has an X at the top.'],['Dip Grip','Dips now have a Grip choice: Standard, Close or Wide. Lift remembers it for next time, like pull up grips.'],['Cable Setup','Cable exercises have a Setup choice: Two Handles, Joined (both cables on one handle) or Single Arm. Each keeps its own history. Lift logs the pin weight you enter and does not adjust it for single arm.'],['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.'],['CoreFX Handles','The CoreFX group in the Handle list now has all eight CoreFX cable handles: four lat pulls, underhand grip lat pull, two triceps pushdowns and the biceps pull up.'],['Assisted Machine','New Category for assisted pull up and dip machines. Set your body weight from the chip above the sets, enter the weight the machine takes off, and Lift logs the difference as the weight you lifted. They get a machine brand and settings too. Your existing assisted exercises were switched over and keep their history.'],['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.'],['Hard And Easy Sets','The finish summary now counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more) from the RIR you log. RIR 4 and 5 sit in between. Warm-ups and feelers are skipped, and a Failure set with no RIR counts as hard.'],['Feeler Sets','New set type for 2-3 rep load checks before your working sets. Tap the set number and pick Feeler. It shows a small hand, stays out of working volume and PRs, and the finish summary shows Feeler Volume on its own.'],['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.'],
- ['Start Weight','Leg press, T-bar row and Smith machines have a Start Weight in Machine Settings, the empty weight of the machine. Open the settings to see it. When it is filled in, the weight box becomes the plates you add and Lift counts the start weight in each set total, so volume and records include it. Common brands are filled in for you. Change it any time.'],
- ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.'],
- ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.'],
- ['Assisted Exercises','Assisted machines ask for the assist weight. Pick the Assisted Machine category when you create one. Lift takes it off your body weight and logs the difference as the weight you lifted. Set your body weight from the chip above the sets.'],
- ['Pull Up Grips','Pull ups and chin ups have Width (Wide, Shoulder Width, Close) and Grip (Overhand, Underhand, Neutral, Mixed) dropdowns. Lift remembers your last pick.'],
- ['Check Copies The Set Above','Hit the check on a blank set and it copies the set above it: weight, reps and plates. Nothing above, and it uses last time.'],
- ['Plates On Smith Machine','Smith machines now have the Weight or Plates switch. The bar starts at a typical weight for the brand, like Life Fitness 20 or Hammer Strength 30. Change it from the Bar menu and Lift remembers it for that brand.'],
- ['Cable Brands','Cable exercises now have their own brand list: Matrix, Precor, Life Fitness, Freemotion, Freemotion Dual Cable Cross and more. Pick it on the exercise or at the top of the settings in a workout. Each brand keeps its own history and settings, separate from machine brands.'],
- ['Freemotion','Freemotion is now in the machine brand list.'],
-
- ['Smith Machine Is Its Own Category','Smith machine exercises now have their own category and brand list, including Atlantis, Nautilus, Life Fitness and more. Pick the category or write (Smith Machine) in the name when you create one.'],
- ['Workout Types','Pick a type on your workout, like Upper Body or Push, and a Focus when one fits. Templates remember it, and Lift suggests one from the muscles you trained.'],
- ['Block Progress','Set a start date in Program Options and the finish screen shows Workout 4/10 for your block. Repeat a day and the top brick turns gold.'],
- ['Cardio On The Finish Screen','Cardio you log in a workout shows as a small chip under your progress.'],
- ['Working Volume','The finish summary splits Compound and Isolation Working Volume. Warm-ups and feelers are left out.'],
- ['Records Stand Out','Tap PRs on the finish screen to see each record, how much it improved, and the old best.'],
- ['Category When You Create','Writing (Machine) or (Cable) in a new exercise name, or picking a Category, turns on its machine or cable settings. You can also set Movement to Compound or Isolation.'],
- ['Tap To Redo','Tap a workout in History to see every set and start it again. The arrow still opens the sets in place.'],
- ['Working Sets Counted','History and the finish summary now count working sets and note warm-ups separately, like 5 × Belt Squat + 2 warm-up.'],
- ['Machine Brands Get Their Own Exercise','Log a machine with a brand and Lift adds it to the library, like Leg Extension (Machine) - Life Fitness. Its history, records and settings are kept for that machine. Past logs moved over too.'],
- ['Paired Set Numbers','A left and right set now share a number: 1L, 1R, 2L, 2R.'],
- ['Swipe To Delete Fixed','Tapping Delete after a swipe now deletes the set instead of checking the one under your finger.'],
- ['Legs Say Legs','Leg exercises now say Both Legs, Single Leg and plates on each leg instead of arms.'],
- ['Tap And Type','Tap a weight or reps box and it clears so you can just type. Leave it empty and the old number comes back.'],
- ['Plates On Hammer Strength','Hammer Strength plate loaded and MTS machines now have the Weight or Plates switch.'],
- ['Plates On Belt Squat','Belt Squat always has the Weight or Plates switch. Set the Start weight for the empty machine.'],
- ['Reps After A Reset','Tap the + next to the check to add reps you did after stopping. They show as a badge and add to the set total.'],
- ['Bilateral Or Unilateral Sets','Tap a set number to make just that set both sides, left or right.'],
- ['Cable Handles And Settings','Pick the handle on cable exercises. Pin Position, Pulley Height and Bench Angle are ready to fill in.'],
- ['Swipe To Delete','Swipe a set row to the left and tap Delete.'],
- ['Add Set Fills In For You','New sets start with your previous numbers. Change them if they are different.'],
- ['Smoother Supersets','Check a set and Lift scrolls to the next exercise in the superset. Deleting one exercise frees the other.']]};
+// log: newest version first, each note is [title, text, icon in UIC]
+const RELEASE={v:58,title:'Newest Updates',log:[
+ [58,[
+  ['Newest Updates','The updates window has a fresh look, with an icon for each update and a heading for each version.','spark']]],
+ [57,[
+  ['Extra Reps Add Up','With extra reps on a set, the Reps box now shows the reps before the extras. Change it and the total updates right away, like 9 +2 = 11.','add'],
+  ['Remove Extra Reps','Tap the ✕ beside +2 to take it off. Tap the number to change it.','swipe']]],
+ [56,[
+  ['Fill From Machine Label','New Exercise has a new button. Scan the label on a machine with your phone\'s Scan Text, or paste the words, and Lift fills in the name, body part, category and brand. Check it, then tap Save. It works offline.','tag'],
+  ['No Duplicates','If the exercise on the label is already in your library, Lift tells you and lets you use that one.','check'],
+  ['Phone Keyboard Is Back','Weight and reps use your phone\'s own number keyboard again. The Lift number pad is gone. The RIR dial stays.','pad']]],
+ [55,[
+  ['RIR Dial','Tap the RIR box and slide to pick, in half steps. Color shows how hard the set was, and one button logs it.','dial'],
+  ['Wider Weight Box','Weights no longer get cut off when a previous set is showing.','scale']]],
+ [54,[
+  ['Workout Time Window','Tap the timer to roll or type the minutes. The keyboard stays down until you need it.','clock'],
+  ['Slimmer Plate Tray','Plates show in the order you load them, and new sets start with your last plates. Tick the set to close the tray.','plate'],
+  ['Finish At The Bottom','A Finish Workout button now sits at the bottom of the workout, above Add Exercises.','check'],
+  ['Drop-Down Arrows','Plates or Weight, and Both or Single arm and leg, show a small arrow and open a choice.','down'],
+  ['Fixes','The finish summary now scrolls to the bottom with the PR card open. This Updates window has an X at the top.','fix']]],
+ [53,[
+  ['Dip Grip','Dips now have a Grip choice: Standard, Close or Wide. Lift remembers it for next time, like pull up grips.','grip']]],
+ [52,[
+  ['Cable Setup','Choose Two Handles, Joined or Single Arm. Each keeps its own history. Lift logs the pin weight you enter.','cable'],
+  ['Handle Icons','The Handle picker now opens a list with a small icon beside each handle name. Icons are simple drawings by shape.','list'],
+  ['CoreFX Handles','All eight CoreFX cable handles are in the Handle list.','handle']]],
+ [51,[
+  ['Assisted Machine','Enter the weight the machine takes off and Lift logs what you actually lifted. Set your body weight from the chip above the sets.','assist']]],
+ [50,[
+  ['Edit Workout Time','Forgot to end a workout? Tap the timer under the date to set how long it really took. The start time stays and the workout ends at the time you set.','clock']]],
+ [49,[
+  ['Hard And Easy Sets','The finish summary counts Hard Sets (RIR 0 to 3) and Easy Sets (RIR 6 or more). Warm-ups and feelers are skipped.','flame']]],
+ [48,[
+  ['Feeler Sets','A set type for 2 to 3 rep load checks. Tap the set number and pick Feeler. It stays out of working volume and PRs.','hand'],
+  ['Add Set Uses Today','Add Set now copies your latest set from this workout first. It only uses last session when you have not logged a set yet.','add']]],
+ [47,[
+  ['Start Weight','Set the empty weight of a leg press, T-bar or Smith machine in Machine Settings. Lift adds it to each set total.','scale']]],
+ [46,[
+  ['Cybex And Paramount','Cybex and Paramount are now in the machine brand list. Pick them on any machine exercise.','brand']]],
+ [45,[
+  ['Body Weight On Bodyweight Exercises','Pull ups, dips and other bodyweight exercises show the Body Weight chip too. Each checked set keeps your body weight as a reference, like 180 + 25 = 205 lb total. Volume and PRs are unchanged.','body'],
+  ['Assisted Exercises','Assisted machines ask for the assist weight. Pick the Assisted Machine category when you create one. Lift takes it off your body weight and logs the difference as the weight you lifted. Set your body weight from the chip above the sets.','assist'],
+  ['Pull Up Grips','Pull ups and chin ups have Width (Wide, Shoulder Width, Close) and Grip (Overhand, Underhand, Neutral, Mixed) dropdowns. Lift remembers your last pick.','grip'],
+  ['Check Copies The Set Above','Hit the check on a blank set and it copies the set above it: weight, reps and plates. Nothing above, and it uses last time.','check'],
+  ['Plates On Smith Machine','Smith machines now have the Weight or Plates switch. The bar starts at a typical weight for the brand, like Life Fitness 20 or Hammer Strength 30. Change it from the Bar menu and Lift remembers it for that brand.','plate'],
+  ['Cable Brands','Cable exercises now have their own brand list: Matrix, Precor, Life Fitness, Freemotion, Freemotion Dual Cable Cross and more. Pick it on the exercise or at the top of the settings in a workout. Each brand keeps its own history and settings, separate from machine brands.','cable'],
+  ['Freemotion','Freemotion is now in the machine brand list.','brand'],
+  ['Smith Machine Is Its Own Category','Smith machine exercises now have their own category and brand list, including Atlantis, Nautilus, Life Fitness and more. Pick the category or write (Smith Machine) in the name when you create one.','brand'],
+  ['Workout Types','Pick a type on your workout, like Upper Body or Push, and a Focus when one fits. Templates remember it, and Lift suggests one from the muscles you trained.','tag'],
+  ['Block Progress','Set a start date in Program Options and the finish screen shows Workout 4/10 for your block. Repeat a day and the top brick turns gold.','chart'],
+  ['Cardio On The Finish Screen','Cardio you log in a workout shows as a small chip under your progress.','heart'],
+  ['Working Volume','The finish summary splits Compound and Isolation Working Volume. Warm-ups and feelers are left out.','scale'],
+  ['Records Stand Out','Tap PRs on the finish screen to see each record, how much it improved, and the old best.','trophy'],
+  ['Category When You Create','Writing (Machine) or (Cable) in a new exercise name, or picking a Category, turns on its machine or cable settings. You can also set Movement to Compound or Isolation.','tag'],
+  ['Tap To Redo','Tap a workout in History to see every set and start it again. The arrow still opens the sets in place.','redo'],
+  ['Working Sets Counted','History and the finish summary now count working sets and note warm-ups separately, like 5 × Belt Squat + 2 warm-up.','list'],
+  ['Machine Brands Get Their Own Exercise','Log a machine with a brand and Lift adds it to the library, like Leg Extension (Machine) - Life Fitness. Its history, records and settings are kept for that machine. Past logs moved over too.','brand'],
+  ['Paired Set Numbers','A left and right set now share a number: 1L, 1R, 2L, 2R.','list'],
+  ['Swipe To Delete Fixed','Tapping Delete after a swipe now deletes the set instead of checking the one under your finger.','swipe'],
+  ['Legs Say Legs','Leg exercises now say Both Legs, Single Leg and plates on each leg instead of arms.','leg'],
+  ['Tap And Type','Tap a weight or reps box and it clears so you can just type. Leave it empty and the old number comes back.','pad'],
+  ['Plates On Hammer Strength','Hammer Strength plate loaded and MTS machines now have the Weight or Plates switch.','plate'],
+  ['Plates On Belt Squat','Belt Squat always has the Weight or Plates switch. Set the Start weight for the empty machine.','plate'],
+  ['Reps After A Reset','Tap the + next to the check to add reps you did after stopping. They show as a badge and add to the set total.','add'],
+  ['Bilateral Or Unilateral Sets','Tap a set number to make just that set both sides, left or right.','arms'],
+  ['Cable Handles And Settings','Pick the handle on cable exercises. Pin Position, Pulley Height and Bench Angle are ready to fill in.','handle'],
+  ['Swipe To Delete','Swipe a set row to the left and tap Delete.','swipe'],
+  ['Add Set Fills In For You','New sets start with your previous numbers. Change them if they are different.','add'],
+  ['Smoother Supersets','Check a set and Lift scrolls to the next exercise in the superset. Deleting one exercise frees the other.','link']]]
+]};
+const UIC={
+dial:'<path d="M3 15a9 9 0 0 1 18 0M12 15l4-5"/><circle cx="12" cy="15" r="1.6"/><path d="M5 19h14"/>',
+pad:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 8h.01M12 8h.01M15.5 8h.01M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h3.5" stroke-width="2.4"/>',
+scale:'<path d="M9 7.5h6M6.5 9h11a1.5 1.5 0 0 1 1.5 1.3l1.2 8.4a2 2 0 0 1-2 2.3H5.800a2 2 0 0 1-2-2.300l1.200-8.400A1.500 1.500 0 0 1 6.500 9z"/><circle cx="12" cy="5" r="2.500"/><path d="M12 13v4M10 15h4"/>',
+clock:'<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M9.500 2.500h5"/>',
+plate:'<path d="M2 12h20M7 5v14M10 7.500v9M17 5v14M14 7.500v9"/>',
+check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.500"/>',
+down:'<rect x="3" y="6" width="18" height="12" rx="6"/><path d="M9 11l3 3 3-3"/>',
+fix:'<path d="M14.500 6.500a4 4 0 0 1 5-1l-2.700 2.700 1.500 1.500L21 7a4 4 0 0 1-5.500 5L8 19.500a2.100 2.100 0 0 1-3-3L12.500 9a4 4 0 0 1 2-2.500z"/>',
+grip:'<path d="M4 5v6h16V5M7.500 11v8M16.500 11v8M5.500 19h4M14.500 19h4"/>',
+cable:'<path d="M5 3v18M19 3v18M5 5h14M12 5v7"/><path d="M8.500 16.500L12 12l3.500 4.500z"/>',
+list:'<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" /><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/>',
+handle:'<circle cx="12" cy="4.500" r="2"/><path d="M12 6.500V9M5 17.500L12 9l7 8.500"/><rect x="3.500" y="17" width="17" height="4" rx="2"/>',
+assist:'<circle cx="12" cy="7" r="3"/><path d="M6 21v-3a4 4 0 0 1 4-4h1M17 21v-8M13.500 16.500L17 13l3.500 3.500"/>',
+flame:'<path d="M12 3c.5 3.500 5.500 5.500 5.500 11a5.500 5.500 0 0 1-11 0c0-2 1-3.500 2-4.500.300 1.500 1 2.500 2 3C10.500 9 10.500 6 12 3z"/>',
+hand:'<path d="M7.500 12V6.500a1.500 1.500 0 0 1 3 0V11m0-5.500V4.500a1.500 1.500 0 0 1 3 0V11m0-5a1.500 1.500 0 0 1 3 0v6m0-3.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.500a6 6 0 0 1-4.700-2.300L4 14.500a1.600 1.600 0 0 1 2.400-2l1.100 1"/>',
+add:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>',
+brand:'<path d="M12 3l7.500 3v5.500c0 4.500-3 7.800-7.500 9.500-4.500-1.700-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15 10"/>',
+body:'<circle cx="12" cy="5" r="2.500"/><path d="M5 10h14M9.500 10v11M14.500 10v11M9.500 15h5"/>',
+tag:'<path d="M3.500 4.500v7l9 9 8-8-9-9h-7a1 1 0 0 0-1 1z"/><path d="M8 8h.01" stroke-width="3"/>',
+chart:'<path d="M4 20h16M7 20v-5M12 20V9M17 20V4"/>',
+heart:'<path d="M12 20S4 15 4 9.500A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.500C20 15 12 20 12 20z"/>',
+trophy:'<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.500a3.500 3.500 0 0 0 3.500 4M16 6h3.500a3.500 3.500 0 0 1-3.500 4M12 14v4M8.500 20.500h7"/>',
+redo:'<path d="M20 11a8 8 0 1 0-2.300 6.500M20 4.500V11h-6.500"/>',
+swipe:'<path d="M20 12H5M10 6.500L4.500 12l5.500 5.500"/>',
+leg:'<path d="M9 3v8l-2 10M15 3v8l2 10M9 3h6"/>',
+arms:'<path d="M12 5v14M8.500 8.500L5 12l3.500 3.500M15.500 8.500L19 12l-3.500 3.500"/>',
+link:'<path d="M10 14a4 4 0 0 0 6 .400l3-3a4.100 4.100 0 0 0-5.800-5.800L12 6.800M14 10a4 4 0 0 0-6-.400l-3 3a4.100 4.100 0 0 0 5.800 5.800l1.200-1.200"/>',
+spark:'<path d="M11 4l1.900 5.100L18 11l-5.100 1.900L11 18l-1.900-5.100L4 11l5.100-1.900zM18.500 16v4M16.500 18h4"/>'
+};
+function updHTML(){
+ const last=RELEASE.log.length-1;
+ return `<div class="updh"><h3>Newest Updates</h3><button class="sq" data-a="rel-x" aria-label="Close">✕</button></div><div class="updb">${RELEASE.log.map(([v,ns],i)=>`<h4>Version ${v}${i===last?' And Earlier':''}</h4>${ns.map(n=>`<div class="updn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UIC[n[2]]||UIC.spark}</svg><div><b>${esc(n[0])}</b><p>${esc(n[1])}</p></div></div>`).join('')}`).join('')}</div><div class="updf"><button class="pri big" data-a="rel-x">Let's Go!</button></div>`;
+}
 const SPARK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 2l1.8 5.2L17 9l-5.2 1.8L10 16l-1.8-5.2L3 9l5.2-1.8zM18 12l1 2.9 2.9 1-2.9 1-1 2.9-1-2.9-2.9-1 2.9-1zM18.5 2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>';
 function relBanner(){
  if(S.relSeen===RELEASE.v)return '';
@@ -1997,7 +2073,7 @@ document.addEventListener('click',e=>{
  if(a==='close'){closeModal();return}
  switch(a){
   case 'start-empty':startWorkout('',[]);break;
-  case 'rel-more':modal(`<div class="mh"><h3>${esc(RELEASE.title)}</h3><button class="sq" data-a="rel-x" aria-label="Close">✕</button></div>${RELEASE.notes.map(n=>`<div class="relnote"><b>${esc(n[0])}</b><span class="mut">${esc(n[1])}</span></div>`).join('')}<button class="pri big full" style="margin-top:14px" data-a="rel-x">Got It</button>`);break;
+  case 'rel-more':modal(updHTML());$('#modal .msheet').classList.add('upd');break;
   case 'rel-x':S.relSeen=RELEASE.v;save();closeModal();renderAll();break;
   case 'open-wk':wkOpen=true;renderAll();break;
   case 'minimize':wkOpen=false;renderAll();break;
