@@ -371,6 +371,7 @@ svg text{fill:var(--mut);font-size:15px}
 .tsub{font-size:12px;font-weight:700;color:var(--ac)}
 .tbar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin-top:9px}
 .tbar span{min-width:3px}
+.tleg.hleg{flex-direction:row;flex-wrap:wrap;gap:4px 14px;margin-bottom:12px;font-size:12px}
 .tleg{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:11px;font-weight:600}
 .tleg div{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tleg i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -957,7 +958,9 @@ function tplSummary(r){
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
 // log: newest version first, each note is [title, text, icon in UIC]
-const RELEASE={v:61,title:'Better Label Scanning',log:[
+const RELEASE={v:62,title:'Muscle Split In History',log:[
+ [62,[
+  ['Muscle Split In History','Every finished workout now shows its muscle split bar, like your templates. It counts working sets, so warm-ups and feelers are left out.','chart']]],
  [61,[
   ['Cleaner Exercise Form','New Exercise is now one tidy list, with each field name on the left and its value on the right.','list'],
   ['Hoist Labels','Label scanning knows ROC-IT machines are Hoist, and reads wide labels better.','camera'],
@@ -1953,7 +1956,7 @@ function vHistory(){
  const ws=[...S.workouts].reverse();
  return `<h1>History</h1>${ws.length?ws.map(w=>{
   const open=histOpen===w.id;
-  return `<div class="hcard"><div class="row" style="align-items:flex-start"><div class="grow" data-a="hist-open" data-id="${w.id}" style="cursor:pointer;min-width:0"><div style="font-size:18px;font-weight:800">${esc(w.name)}</div><div class="mut">${fmtD(w.start)} · ${fmtT((w.end-w.start)/1000)}${w.tpl?` · ${esc(w.tpl)}`:''}${syncOn()?(w.synced?' · In Sheet':' · Not Sent'):''}</div></div><button class="chev-btn ${open?'up':''}" data-a="hist-toggle" data-id="${w.id}" aria-label="Show or hide sets">${IC.cd}</button></div>
+  return `<div class="hcard"><div class="row" style="align-items:flex-start"><div class="grow" data-a="hist-open" data-id="${w.id}" style="cursor:pointer;min-width:0"><div style="font-size:18px;font-weight:800">${esc(w.name)}</div><div class="mut">${fmtD(w.start)} · ${fmtT((w.end-w.start)/1000)}${w.tpl?` · ${esc(w.tpl)}`:''}${syncOn()?(w.synced?' · In Sheet':' · Not Sent'):''}</div></div><button class="chev-btn ${open?'up':''}" data-a="hist-toggle" data-id="${w.id}" aria-label="Show or hide sets">${IC.cd}</button></div>${histBar(w)}
   ${open?`<div style="margin-top:10px">${w.entries.map(e=>{const x=ex(e.ex);return `<div style="margin:10px 0"><b>${esc(x.type==='dist'?x.name:pretty(x.name,entryBrand(e)))}</b>${e.sets.map((s,i)=>`<div class="mut sm">${tg(s.t)||(setNums(e.sets)[i]+(s.side||''))}. ${setLabel(x.type,s)}${s.r!==undefined&&s.r!==''?' · '+esc(s.r)+' RIR':''}</div>`).join('')}</div>`}).join('')}
   <div class="row" style="margin-top:12px"><button class="lb grow" data-a="repeat" data-id="${w.id}">Repeat</button><button class="grow" data-a="rename-w" data-id="${w.id}">Rename</button><button class="lr" data-a="del-workout" data-id="${w.id}">Delete</button></div></div>`
   :`<div style="margin-top:8px">${w.entries.map(e=>{const x=ex(e.ex),b=bestSet(x,e.sets);return `<div class="row sp sm" style="padding:2px 0"><span>${setCnt(e).work} × ${esc(x.type==='dist'?x.name:pretty(x.name,entryBrand(e)))}${wuNote(e)}</span><span class="mut">${x.type==='dist'?esc(cardioLabel(e,e.sets[0])):(b?esc(compact(x.type,b)):'')}</span></div>`}).join('')}</div>`}</div>`}).join(''):'<p class="mut">Finished workouts show up here.</p>'}`;
@@ -2781,11 +2784,23 @@ document.addEventListener('pointerup',pDragEnd);document.addEventListener('point
 // A template can carry a block type (r.block), custom tags (r.tags) and muscles hidden from its card (r.hide).
 // Muscles themselves are never tagged by hand: they are worked out from the exercises in the template.
 let tplF={q:'',muscle:'',block:'',tag:''},tagEd=null;
-function tplMuscles(r){
+// list is [[muscle, sets], …]. Sets with no muscle still count toward the total, so they show up as the gray remainder.
+function muscleSplit(list){
  const c={};let tot=0;
- r.items.forEach(i=>{const n=i.sets||0;tot+=n;const m=ex(i.ex).muscle;if(m)c[m]=(c[m]||0)+n});
+ list.forEach(([m,n])=>{tot+=n;if(m)c[m]=(c[m]||0)+n});
  tot=tot||1;
- return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([m,n])=>({m,n,p:Math.max(1,Math.round(n/tot*100))}));
+ return Object.entries(c).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(([m,n])=>({m,n,p:Math.max(1,Math.round(n/tot*100))}));
+}
+const tplMuscles=r=>muscleSplit(r.items.map(i=>[ex(i.ex).muscle,i.sets||0]));
+// Recorded workouts count working sets only. A left and a right set together count as one, as they do in a template.
+const wMuscles=w=>muscleSplit(w.entries.map(e=>[ex(e.ex).muscle,e.sets.reduce((n,s)=>n+(isWT(s.t)?0:s.side?.5:1),0)]));
+function splitBar(ms){
+ const top=ms.slice(0,3),rest=Math.max(0,100-top.reduce((n,x)=>n+x.p,0));
+ return {top,rest,bar:`<div class="tbar" role="img" aria-label="Muscle split: ${esc(top.map(x=>x.m+' '+x.p+'%').join(', '))}">${top.map((x,i)=>`<span class="bs${i}" style="width:${x.p}%"></span>`).join('')}${rest?`<span class="bs3" style="width:${rest}%"></span>`:''}</div>`};
+}
+function histBar(w){
+ const {top,rest,bar}=splitBar(wMuscles(w));
+ return top.length?`${bar}<div class="tleg hleg">${top.map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}${rest?`<div><i class="bs3"></i>Other ${rest}%</div>`:''}</div>`:'';
 }
 const tplVis=r=>tplMuscles(r).filter(x=>!(r.hide||[]).includes(x.m));
 const unShout=t=>{t=String(t);return /[A-Z]/.test(t)&&t===t.toUpperCase()?t.toLowerCase():t};
@@ -2798,8 +2813,8 @@ function tplLast(r){
 }
 function tplCard(r){
  const p=tplParts(r.name),ms=tplVis(r),sets=r.items.reduce((n,i)=>n+(i.sets||0),0),bt=r.block&&PBT[r.block];
- const top=ms.slice(0,3),rest=Math.max(0,100-top.reduce((n,x)=>n+x.p,0));
- const bar=top.length?`<div class="tbar" role="img" aria-label="Muscle split">${top.map((x,i)=>`<span class="bs${i}" style="width:${x.p}%"></span>`).join('')}${rest?`<span class="bs3" style="width:${rest}%"></span>`:''}</div><div class="tleg">${top.slice(0,2).map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}</div>`:`<div class="tl">${tplSummary(r)}</div>`;
+ const {top,bar:sb}=splitBar(ms);
+ const bar=top.length?`${sb}<div class="tleg">${top.slice(0,2).map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}</div>`:`<div class="tl">${tplSummary(r)}</div>`;
  return `<div class="tcard" data-a="tpl" data-id="${r.id}"><div class="tblk">${bt?`<i style="background:${bt.c}"></i>${esc(pLbl(r.block))}`:''}</div>${p.sub?`<div class="tsub">${esc(p.sub)}</div>`:''}<div class="tn">${esc(p.main)}</div>${bar}<div class="tstat">${r.items.length} Ex · ${sets} ${sets===1?'Set':'Sets'} · ${tplLast(r)}</div></div>`;
 }
 function tplMatch(r){
