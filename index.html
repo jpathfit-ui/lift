@@ -371,7 +371,8 @@ svg text{fill:var(--mut);font-size:15px}
 .tsub{font-size:12px;font-weight:700;color:var(--ac)}
 .tbar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin-top:9px}
 .tbar span{min-width:3px}
-.tleg.hleg{flex-direction:row;flex-wrap:wrap;gap:4px 14px;margin-bottom:12px;font-size:12px}
+.tleg.hleg{flex-direction:row;gap:14px;margin-bottom:12px;font-size:12px}.hleg div{flex:none;overflow:visible}
+.hleg.t1{gap:9px;font-size:11.5px}.hleg.t1 div,.hleg.t2 div{gap:4px}.hleg.t1 i,.hleg.t2 i{width:7px;height:7px}.hleg.t2{gap:7px;font-size:10.5px;letter-spacing:-.1px}.hleg.t3 .oth{display:none}
 .tleg{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:11px;font-weight:600}
 .tleg div{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tleg i{width:8px;height:8px;border-radius:50%;flex:none}
@@ -943,6 +944,7 @@ function renderAll(){
 function renderMain(){
  $('#app').innerHTML=`<div class="wrap">${{workout:vStart,history:vHistory,exercises:vExercises,profile:vProfile,trends:vTrends,program:vProgram}[tab]()}</div>`;
  if(tab==='exercises')renderXList();
+ if(tab==='history')fitLegends();
 }
 function renderMini(){
  const on=!!S.active&&!wkOpen;
@@ -2798,9 +2800,11 @@ function splitBar(ms){
  const top=ms.slice(0,3),rest=Math.max(0,100-top.reduce((n,x)=>n+x.p,0));
  return {top,rest,bar:`<div class="tbar" role="img" aria-label="Muscle split: ${esc(top.map(x=>x.m+' '+x.p+'%').join(', '))}">${top.map((x,i)=>`<span class="bs${i}" style="width:${x.p}%"></span>`).join('')}${rest?`<span class="bs3" style="width:${rest}%"></span>`:''}</div>`};
 }
+// Keep each History legend on one line: tighten it in steps, and only on a very narrow screen drop Other (the bar still shows it)
+function fitLegends(){document.querySelectorAll('.hleg').forEach(l=>{for(const c of ['t1','t2','t1 t3','t2 t3']){if(l.scrollWidth<=l.clientWidth)return;l.className='tleg hleg '+c}})}
 function histBar(w){
  const {top,rest,bar}=splitBar(wMuscles(w));
- return top.length?`${bar}<div class="tleg hleg">${top.map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}${rest?`<div><i class="bs3"></i>Other ${rest}%</div>`:''}</div>`:'';
+ return top.length?`${bar}<div class="tleg hleg">${top.map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}${rest?`<div class="oth"><i class="bs3"></i>Other ${rest}%</div>`:''}</div>`:'';
 }
 const tplVis=r=>tplMuscles(r).filter(x=>!(r.hide||[]).includes(x.m));
 const unShout=t=>{t=String(t);return /[A-Z]/.test(t)&&t===t.toUpperCase()?t.toLowerCase():t};
