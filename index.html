@@ -298,6 +298,12 @@ html.lock,html.lock body{overflow:hidden;height:100%}
 .mi{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:15px 4px;font-size:16px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 #rest{position:fixed;left:12px;right:12px;background:var(--ac);color:#fff;border-radius:16px;padding:10px 14px;z-index:15;display:none;box-shadow:0 6px 20px #0006;max-width:536px;margin:0 auto}
+#rnx:not(:empty){display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff40}
+#rnx .nxf{flex:1;min-width:0;text-align:center;background:#ffffff26;border-radius:11px;padding:6px 2px 5px}#rnx .nxf b{display:block;font-size:21px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}#rnx .nxf span{font-size:11px;font-weight:700}
+#rnx .nxl{width:44px;font-size:12px;line-height:1.25;font-weight:700}#rest #rnx button{background:#fff;color:#4a2fb8;font-weight:700;font-size:15px;min-height:48px;padding:8px 13px;white-space:nowrap}
+.nxo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line)}.nxo:first-child{border-top:0}.nxo b{display:block;font-size:16px}.nxo .sm{display:block;margin-top:2px;color:var(--mut);line-height:1.35}
+.nxo select{width:auto;flex:none;background:var(--card);font-weight:700;font-size:15px;min-height:44px}.nxo .fsw{flex:none;margin:0}.fcard .nxo .fsw{appearance:none;-webkit-appearance:none;width:50px;height:30px;min-height:0;padding:0;border:0;border-radius:15px;background:color-mix(in srgb,var(--mut) 45%,transparent);position:relative;cursor:pointer}.nxo .fsw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.fcard .nxo .fsw:checked{background:var(--ac)}.nxo .fsw:checked::after{transform:translateX(20px)}
+.nxg{margin-top:14px;padding:16px;border-radius:16px;background:var(--acbg);color:var(--stx)}.nxg h4{margin:0 0 8px;font-size:18px}.nxg p{margin:0 0 10px;font-size:15px;line-height:1.5}
 #rest .t{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 #rest button{background:#ffffff33;color:#fff;padding:8px 12px}
 .modal{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
@@ -507,7 +513,7 @@ setTimeout(function(){if(s)s.className+=' go'},1800);setTimeout(done,2250)})();<
 <div id="pback" data-a="pk-close"></div>
 <div id="picker"></div>
 <div id="rest"><div class="row sp"><div><div class="sm">Rest</div><div class="t" id="rt">0:00</div></div>
-<div class="row"><button data-a="rest-">−15</button><button data-a="rest+">+15</button><button data-a="restx">Skip</button></div></div></div>
+<div class="row"><button data-a="rest-">−15</button><button data-a="rest+">+15</button><button data-a="restx">Skip</button></div></div><div id="rnx" aria-live="polite"></div></div>
 <div id="tabs"></div>
 <div id="modal"></div>
 
@@ -922,11 +928,98 @@ function lastText(x){
 // ================= audio / rest =================
 let rest={end:0,total:0},restTick=null,actx=null;
 function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(actx.currentTime+.35)}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
-function startRest(sec){rest={end:Date.now()+sec*1000,total:sec};$('#rest').style.display='block';placeRest();clearInterval(restTick);restTick=setInterval(tickRest,250);tickRest()}
-function tickRest(){const left=(rest.end-Date.now())/1000;if(left<=0){stopRest();beep();toast('Rest over');return}$('#rt').textContent=fmtT(Math.ceil(left))}
-function stopRest(){clearInterval(restTick);$('#rest').style.display='none'}
+function startRest(sec){rest={end:Date.now()+sec*1000,total:sec,nx:rest.nx};$('#rest').style.display='block';placeRest();clearInterval(restTick);restTick=setInterval(tickRest,250);tickRest()}
+function tickRest(){const left=(rest.end-Date.now())/1000;if(left<=0){if(nxSug()){clearInterval(restTick);$('#rt').textContent='0:00';rest.over=true}else stopRest();beep();toast('Rest over');return}
+ if(rest.over){rest.over=false;clearInterval(restTick);restTick=setInterval(tickRest,250)}$('#rt').textContent=fmtT(Math.ceil(left))}
+function stopRest(){clearInterval(restTick);rest.nx=null;$('#rest').style.display='none'}
 function placeRest(){$('#rest').style.bottom=wkOpen?'calc(14px + env(safe-area-inset-bottom))':`calc(var(--tabh) + ${S.active?92:12}px)`}
-$('#rest').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;if(a==='rest+')rest.end+=15000;if(a==='rest-')rest.end-=15000;if(a==='restx')stopRest();else tickRest()});
+$('#rest').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;if(a==='nx-use'){nxUse();return}if(a==='rest+')rest.end=(rest.over?Date.now():rest.end)+15000;if(a==='rest-'){if(rest.over)return;rest.end-=15000}if(a==='restx')stopRest();else tickRest()});
+
+// ================= next set coach =================
+// Works out the next working set from weight, reps and RIR. No AI. Off until switched on in Next Set settings.
+const NX_DEF={on:false,seen:false,leave:2,range:'8-12',jump:'std'};
+const nxS=()=>Object.assign({},NX_DEF,S.settings.nx||{});
+const nxOn=()=>{const n=nxS();return n.on&&n.seen};
+const nxWork=s=>!s.t||s.t==='F';
+function nxRange(en){const m=String(en.target||'').match(/\d+/g)||nxS().range.split('-');const a=+m[0],b=m[1]!=null?+m[1]:0;return b>a?[a,b]:[Math.max(1,a-2),a]}
+// Smallest sensible change in weight: plates, or the smallest gap you have logged on this exercise
+function nxStep(en,x,w){
+ const kg=unit()==='kg';if(plateOk(x,entryBrand(en))&&(x.pm||barish(x)))return kg?(w>=100?5:2.5):(w>=200?10:5);
+ const v=new Set();[...S.workouts.slice(-60),S.active].forEach(k=>k&&k.entries.forEach(e=>{if(e.ex===en.ex||e.ex===resolveBr(en.ex,entryBrand(en)))e.sets.forEach(s=>{if(s.done&&num(s.a)>0)v.add(num(s.a))})}));
+ const a=[...v].sort((p,q)=>p-q);let g=99;for(let i=1;i<a.length;i++){const d=r2(a[i]-a[i-1]);if(d>=(kg?1:2.5))g=Math.min(g,d)}
+ return g<99?Math.min(g,kg?10:20):catOf(x)==='Dumbbell'?(kg?2:5):(kg?5:10);
+}
+// s: the set to build on. sets: today's working sets. o: lo, hi, step, cap, leave, fat (reps lost to fatigue)
+function nxCalc(s,sets,o){
+ if(s.rir==null)return {w:s.w,reps:s.reps,rir:null};
+ const {lo,hi,step,cap,leave:K,fat}=o,F=s.reps+s.rir,m=s.w*(1+F/30),low=Math.max(1,lo-2),fl=Math.max(1,K-1);
+ const at=(x,k=K)=>Math.floor((x===s.w?F:30*(m/x-1))-fat-k+1e-6);
+ const out=(w,r)=>{r=Math.max(1,r);return {w:r2(w),reps:r,rir:Math.max(0,Math.floor((w===s.w?F:30*(m/w-1))-fat-r+1e-6))}};
+ const ok=sets.filter(q=>q.w<s.w&&q.rir!=null&&q.rir>=2).sort((x,y)=>y.w-x.w)[0],hard=sets.some(q=>q.w>s.w&&q.rir!=null&&q.rir<1);
+ // Room to spare near the top of the range: heavier for slightly fewer reps
+ let j=Math.max(step,Math.round(s.w*.05/step)*step);while(j>step&&j/s.w>cap)j-=step;
+ const far=s.reps>=hi+2&&j===step&&j/s.w<=.2; // light dumbbells: one step is a big jump, so it has to be earned with extra reps
+ if(!hard&&((s.rir>=K+1&&F>=hi+2)||(s.rir>=K&&s.reps>=hi))&&(j/s.w<=cap||far)&&at(s.w+j)>=(far?low:lo))return out(s.w+j,Math.min(hi,at(s.w+j)));
+ // Hold: one more rep if there is room, otherwise match the set
+ if(s.reps>=low&&s.rir>=Math.min(2,K)&&at(s.w,fl)>=low)return at(s.w)>s.reps?out(s.w,s.reps+1):out(s.w,Math.min(s.reps,at(s.w,fl)));
+ // Too hard: in between that and the last weight that went well, else back to that weight
+ if(ok){
+  const mid=r2(ok.w+Math.round((s.w-ok.w)/2/step)*step);
+  if(mid>ok.w&&mid<s.w&&at(mid)>=low)return out(mid,Math.min(hi,at(mid)));
+  if(at(ok.w,1)>=low)return out(ok.w,Math.min(ok.reps,at(ok.w,1)));
+ }
+ if(s.rir>=1&&at(s.w,1)>=lo)return out(s.w,at(s.w,1));
+ let d=j;while(at(s.w-d)<lo&&(d+step)/s.w<=.15)d+=step;
+ let w=s.w-d;if(w<=0||d/s.w>.34)w=s.w;
+ return at(w,1)<1?null:out(w,Math.min(hi,Math.max(1,at(w)>0?at(w):at(w,1))));
+}
+// The suggestion for the exercise the timer belongs to, or null
+function nxSug(){
+ const w=S.active,en=rest.nx&&rest.nx.en;if(!w||!en||!nxOn()||!w.entries.includes(en))return null;
+ const x=ex(en.ex);if(x.type!=='wr'||isAsst(x))return null;
+ let li=-1;en.sets.forEach((s,i)=>{if(s.done)li=i});
+ let ti=en.sets.findIndex((s,i)=>i>li&&!s.done);
+ if(ti<0){const l=en.sets[li];if(!l||w.tpl||!nxWork(l))return null}
+ const t=ti<0?null:en.sets[ti];if(t&&(!nxWork(t)||t===rest.nx.used))return null;
+ const side=t?(t.side||''):(x.single?(en.sets[li].side==='L'?'R':'L'):(en.sets[li].side||''));
+ const cv=s=>{const f=s.t==='F',r=hasVal(s.r)?num(s.r):f?0:null,b=num(repBase(s)),cut=s.x&&s.x.length;return {w:num(s.a),reps:b,rir:r==null?null:Math.min(cut?1:6,r)}};
+ const good=q=>q.w>0&&q.reps>0;
+ const all=en.sets.filter(s=>s.done&&nxWork(s)),mine=all.filter(s=>(s.side||'')===side).map(cv).filter(good);
+ let s,fat=1;
+ if(mine.length)s=mine[mine.length-1];
+ else if(all.length){const q=cv(all[all.length-1]);if(!good(q))return null;s=Object.assign({},q);return {en,t,side,w:q.w,reps:q.reps,rir:q.rir==null?null:Math.max(1,q.rir)}} // other side: match it
+ else{const h=(lastPerformance(en.ex,entryBrand(en))||[]).filter(nxWork).filter(q=>(q.side||'')===side).map(cv).filter(good);if(!h.length)return null;s=h[0];fat=0}
+ const [lo,hi]=nxRange(en),n=nxS(),q=nxCalc(s,mine.length?mine:[s],{lo,hi,step:nxStep(en,x,s.w),cap:(isLeg(x)?.1:.05)*(n.jump==='small'?.5:1),leave:n.leave,fat});
+ return q&&Object.assign({en,t,side},q);
+}
+function nxR(){
+ const el=$('#rnx');if(!el)return;const q=nxSug(),f=(v,l)=>`<div class="nxf"><b>${v}</b><span>${l}</span></div>`;
+ el.innerHTML=q?`<div class="nxl">Next Set${q.side?' '+q.side:''}</div>${f(q.w,unit().toUpperCase())}${f(q.reps,'REPS')}${q.rir==null||!rirOn()?'':f(q.rir,'RIR')}<button data-a="nx-use">Use It</button>`:'';
+ if(!q&&rest.over)stopRest();
+ const sh=$('#sheet');if(sh)sh.style.paddingBottom=q?'calc(190px + env(safe-area-inset-bottom))':'';
+}
+// Put the suggestion in the next set. It is not logged until the set is ticked, so any number can still be changed.
+function nxUse(){
+ const q=nxSug();if(!q)return;const en=q.en,x=ex(en.ex);let t=q.t;
+ if(!t){t={a:'',b:'',done:false,t:''};if(q.side)t.side=q.side;en.sets.push(t)}
+ delete t.x;t.b=String(q.reps);if(q.rir!=null&&rirOn())t.r=String(q.rir);
+ delete t.pl;delete t.plh;t.a=String(q.w);
+ if(startOn(en,x)){t.ld=String(Math.max(0,r2(q.w-swOf(en,x))));ldApply(en,t)}
+ else if(x.pm&&plateOk(x,entryBrand(en))){
+  let n=r2((q.w-plBase(en,x))/plMult(x,t));const pl={},h=[];
+  if(n>0){PLATES[unit()].forEach(p=>{while(n>=p-1e-6){pl[p]=(pl[p]||0)+1;h.push(String(p));n=r2(n-p)}});if(n<1e-6){t.pl=pl;t.plh=h}}
+ }
+ rest.nx.used=t;if(en.col)en.col=false;save();renderSheet();
+ const row=document.querySelector(`#sheet [data-a="done"][data-ei="${S.active.entries.indexOf(en)}"][data-si="${en.sets.indexOf(t)}"]`);if(row&&row.scrollIntoView)row.scrollIntoView({block:'center',behavior:'smooth'});
+}
+function nxModal(){
+ const n=nxS(),o=(l,sub,r)=>`<div class="nxo"><span><b>${l}</b><span class="sm">${sub}</span></span>${r}</div>`,sel=(k,l,list)=>`<select data-f="nxset" data-k="${k}" aria-label="${l}">${list.map(([v,t])=>`<option value="${v}" ${String(n[k])===String(v)?'selected':''}>${t}</option>`).join('')}</select>`;
+ modal(`<h3>Next Set</h3><div class="fcard" style="margin-top:0">${o('Suggest Next Set','Shows in the rest timer after a working set',`<input type="checkbox" role="switch" class="fsw" data-f="nxon" aria-label="Suggest Next Set" ${n.on?'checked':''}>`)}
+ ${o('Reps To Leave','Never plans below 1',sel('leave','Reps To Leave',[[1,'1'],[2,'2'],[3,'3']]))}
+ ${o('Rep Range','Used when a template has none',sel('range','Rep Range',[['3-5','3 to 5'],['5-8','5 to 8'],['6-10','6 to 10'],['8-12','8 to 12'],['10-15','10 to 15'],['12-20','12 to 20']]))}
+ ${o('Biggest Jump',n.jump==='small'?'Upper body 2.5%, lower body 5%':'Upper body 5%, lower body 10%',sel('jump','Biggest Jump',[['std','Standard'],['small','Smaller']]))}</div>
+ ${n.on&&!n.seen?`<div class="nxg"><h4>Use It As A Guide</h4><p>Lift does the maths from your own sets. It cannot see your form, sleep or how a joint feels, so go lighter or stop whenever something is off.</p><p>It is not medical or professional coaching advice.</p><button class="pri full" data-a="nx-ok">Got It</button></div>`:`<p class="sm mut" style="margin:12px 2px 0;line-height:1.45">Works on weight and reps exercises. Log your RIR for the best suggestions. A guide only, not medical or coaching advice.</p><button class="full" style="margin-top:12px" data-a="close">Done</button>`}`);
+}
 
 // ================= state =================
 let tab='workout',wkOpen=false,histOpen=null,statEx=null,rEdit=null;
@@ -961,7 +1054,10 @@ function tplSummary(r){
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
 // log: newest version first, each note is [title, text, icon in UIC]
-const RELEASE={v:63,title:'Plates On Any Machine',log:[
+const RELEASE={v:64,title:'Next Set Suggestions',log:[
+ [64,[
+  ['Next Set Suggestions','Lift can work out your next set from your weight, reps and RIR and show it in the rest timer. Tap Use It to fill the set, then change anything before you tick it. Turn it on under the timer button or in Profile.','dial'],
+  ['Next Set Settings','Choose how many reps to leave, your rep range and the biggest jump. It is a guide only.','list']]],
  [63,[
   ['Plate Loaded Switch','New Exercise and Edit Exercise have a Plate Loaded switch for machines. In a workout, find it under the ••• menu. Squat Press has plates on already.','plate'],
   ['Single Leg Names','Leg exercises in single mode now say Single Leg everywhere, including past workouts.','leg'],
@@ -1479,7 +1575,7 @@ function rirSet(box,i){
  box.querySelector('[data-a="rir-log"]').textContent=rirBtn(s,box.dataset.nth,v);
  const c=document.querySelector(`#sheet .setrow .rir[data-ei="${box.dataset.ei}"][data-si="${box.dataset.si}"]`);
  if(c){c.textContent=v;c.setAttribute('aria-label','Reps In Reserve, '+v)}
- clearTimeout(rirSaveT);rirSaveT=setTimeout(save,250);
+ clearTimeout(rirSaveT);rirSaveT=setTimeout(save,250);nxR();
 }
 function rirInit(){
  const box=$('#sheet .rird');if(!box)return;const k=box.querySelector('.rirk');
@@ -1639,6 +1735,7 @@ function renderSheet(){
  <button class="lb big" data-a="add-ex" style="margin-top:12px">Add Exercises</button>
  <button class="lr big" data-a="cancel" style="margin-top:12px">Cancel Workout</button>`;
  sh.scrollTop=st;rirInit();
+ nxR();
 }
 
 // ================= exercise list view (shared) =================
@@ -2016,7 +2113,8 @@ function vProfile(){
  <div class="card"><div class="row sp"><span>Units</span><div class="row"><button data-a="unit" data-v="lb" class="${unit()==='lb'?'pri':''}">Lb</button><button data-a="unit" data-v="kg" class="${unit()==='kg'?'pri':''}">Kg</button></div></div>
  <div class="row sp" style="margin-top:12px"><span>Appearance</span><div class="row"><button data-a="theme" data-v="light" class="${S.settings.theme==='light'?'pri':''}">Light</button><button data-a="theme" data-v="dark" class="${S.settings.theme==='dark'?'pri':''}">Dark</button></div></div>
  <div class="row sp" style="margin-top:12px"><span>Default Rest (Sec)</span><input type="number" inputmode="numeric" style="width:90px" value="${S.settings.rest}" data-f="restdef"></div>
- <div class="row sp" style="margin-top:12px"><span>Track RIR</span><div class="row"><button data-a="rir" data-v="on" class="${rirOn()?'pri':''}">On</button><button data-a="rir" data-v="off" class="${rirOn()?'':'pri'}">Off</button></div></div></div>
+ <div class="row sp" style="margin-top:12px"><span>Track RIR</span><div class="row"><button data-a="rir" data-v="on" class="${rirOn()?'pri':''}">On</button><button data-a="rir" data-v="off" class="${rirOn()?'':'pri'}">Off</button></div></div>
+ <div class="row sp" style="margin-top:12px"><span>Next Set Suggestions</span><button data-a="nx-open">${nxOn()?'On':'Off'}${CHV}</button></div></div>
  <div class="h3">Backup</div><div class="card"><p class="sm mut" style="margin-top:0">Data lives on this device. Your Sheet keeps a copy of every finished workout.</p>
  <div class="row"><button class="grow" data-a="export">Export</button><button class="grow" data-a="import">Import</button></div></div>`;
 }
@@ -2375,7 +2473,7 @@ document.addEventListener('click',e=>{
   case 'tpl-start':{const r=S.routines.find(r=>r.id===d.id);closeModal();if(S.active){wkOpen=true;renderAll();toast('Finish or cancel your current workout first');break}startWorkout(r.name,r.items,r.name);break}
   case 'tpl-del':modal(`<h3>Delete template?</h3><div class="row"><button class="grow" data-a="close">Keep</button><button class="grow lr" data-a="tpl-del-yes" data-id="${d.id}">Delete</button></div>`);break;
   case 'tpl-del-yes':S.routines=S.routines.filter(r=>r.id!==d.id);save();closeModal();renderAll();break;
-  case 'rest-menu':modal(`<h3>Rest Timer</h3><div class="grid3">${[30,60,90,120,180,300].map(s=>`<button data-a="rest-start" data-s="${s}">${fmtT(s)}</button>`).join('')}</div><div class="row sp" style="margin-top:14px"><span>Default Rest (Sec)</span><input type="number" inputmode="numeric" style="width:90px" value="${S.settings.rest}" data-f="restdef"></div><button class="full" style="margin-top:12px" data-a="close">Done</button>`);break;
+  case 'rest-menu':modal(`<h3>Rest Timer</h3><div class="grid3">${[30,60,90,120,180,300].map(s=>`<button data-a="rest-start" data-s="${s}">${fmtT(s)}</button>`).join('')}</div><div class="row sp" style="margin-top:14px"><span>Default Rest (Sec)</span><input type="number" inputmode="numeric" style="width:90px" value="${S.settings.rest}" data-f="restdef"></div><div class="row sp" style="margin-top:14px"><span>Next Set Suggestions</span><button data-a="nx-open">${nxOn()?'On':'Off'}${CHV}</button></div><button class="full" style="margin-top:12px" data-a="close">Done</button>`);break;
   case 'rest-start':closeModal();startRest(+d.s);break;
   case 'finish':finishWorkout();break;
   case 'finish-complete':{const w2=S.active;w2.entries.forEach(e=>{const t=ex(e.ex).type;e.sets.forEach(s=>{if(!s.done&&setReady(t,s))s.done=true})});closeModal();commitFinish();break}
@@ -2469,7 +2567,7 @@ document.addEventListener('click',e=>{
     if(s.b===''||s.b==null){toast('Enter a value first');return}
     if(ex(en.ex).type==='bw'&&bodyW())s.bw=bodyW();
     s.done=true;if(ex(en.ex).type!=='dist')startRest(S.settings.rest);
-    jump=ssNext(w,+d.ei);
+    jump=ssNext(w,+d.ei);if(ex(en.ex).type!=='dist')rest.nx={en:jump?w.entries[jump.ei]:en};
    }else s.done=false;
    if(s.done)trayAt=rirAt=null;
    save();renderSheet();renderMini();if(jump)ssScroll(jump);break}
@@ -2535,6 +2633,8 @@ document.addEventListener('click',e=>{
   case 'sync-pending':guard(()=>sendPending(true));break;
   case 'unit':S.settings.unit=d.v;save();renderAll();break;
   case 'theme':S.settings.theme=d.v;save();renderAll();break;
+  case 'nx-open':nxModal();break;
+  case 'nx-ok':S.settings.nx=Object.assign(nxS(),{seen:true});save();closeModal();nxR();toast('Next Set is on');break;
   case 'rir':S.settings.rir=d.v==='on';save();renderAll();break;
   case 'export':doExport();break;
   case 'import':doImport();break;
@@ -2551,12 +2651,14 @@ document.addEventListener('focusout',e=>{const t=e.target;if(!clearOnTap(t)||t.d
 document.addEventListener('input',e=>{
  const t=e.target,f=t.dataset.f;if(!f)return;
  if(f==='segn'){const st=S.active.entries[+t.dataset.ei].sets[+t.dataset.si],o=$('#sgt');if(o)o.textContent=segPrev(st,t.dataset.k,t.value);return}
- if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];if(t.dataset.k==='b'){setBase(s,t.value);segsRefresh(s,+t.dataset.ei,+t.dataset.si)}else s[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(s);if(t.dataset.k==='ld')ldApply(S.active.entries[+t.dataset.ei],s);if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save()}
+ if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];if(t.dataset.k==='b'){setBase(s,t.value);segsRefresh(s,+t.dataset.ei,+t.dataset.si)}else s[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(s);if(t.dataset.k==='ld')ldApply(S.active.entries[+t.dataset.ei],s);if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save();nxR()}
  else if(f==='wname'){S.active.name=t.value;save()}
  else if(f==='exlabel'){lbFill()}
  else if(f==='scanfile'){const p=t.files&&t.files[0];if(p)scanStill(()=>scanPhoto(p));t.value=''}
  else if(f==='exname'){const c=detectCat(t.value);if(c)exSetCat(c);exStUpdate();xStat()}
  else if(f==='extype'||f==='exline')xStat();
+ else if(f==='nxon'){S.settings.nx=Object.assign(nxS(),{on:t.checked});if(t.checked)S.settings.rir=true;save();nxModal();renderSheet();if(tab==='profile')renderMain()}
+ else if(f==='nxset'){S.settings.nx=Object.assign(nxS(),{[t.dataset.k]:t.dataset.k==='leave'?+t.value:t.value});save();nxModal();nxR()}
  else if(f==='restdef'){S.settings.rest=Math.max(5,num(t.value)||90);save()}
  else if(f==='slabel'||f==='sval'){const x=S.exercises.find(x=>x.id===t.dataset.id);if(x){const r=getSettings(x,t.dataset.brand)[+t.dataset.i];if(r){r[f==='slabel'?'k':'v']=t.value;if(r.k==='Start Weight')swRefresh(x,t.dataset.brand);save()}}}
  else if(f==='syncurl'){S.sync.url=t.value.trim();save()}
