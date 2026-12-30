@@ -327,6 +327,9 @@ textarea.pastebox::placeholder{color:var(--ac);opacity:.7}
 #scan.nocam .scf,#scan.nocam .shut{visibility:hidden}
 .fh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.fh h3{margin:0}.fh .lb{display:flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;font-size:15px}.fh svg{width:19px;height:19px}
 .fname{font-size:20px;font-weight:700;padding:15px 14px;border-radius:14px}
+.bsub:not(:empty){display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}.bsub button{background:var(--card2);color:var(--tx);font-size:14px;font-weight:600;border-radius:11px;padding:9px 13px;min-height:40px}.bsub button.on{background:var(--ac);color:#fff}
+.emw{padding:12px 14px}.eml{font-size:16px;font-weight:700}.eml span{font-size:13px;font-weight:500;color:var(--mut)}.fcard .bsub button{background:var(--card)}.fcard .bsub button.on{background:var(--ac)}
+.favb,.favf{color:var(--mut);display:flex;align-items:center;justify-content:center;flex:none}.favb{background:none;width:44px;height:44px;padding:0;margin:-10px -6px -10px 0}.favb svg,.favf svg{fill:none}.favf{width:48px;padding:0;background:var(--card2)}.favb.on,.favf.on{color:#e8a20c}.favb.on svg,.favf.on svg{fill:currentColor}
 #xplw{padding:11px 0}.fr>.fsw{appearance:none;-webkit-appearance:none;display:block;width:50px;height:30px;min-height:0;padding:0;margin:0 14px 0 auto;border:0;border-radius:15px;background:color-mix(in srgb,var(--mut) 45%,transparent);position:relative;cursor:pointer;transition:background .15s}.fr>.fsw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.fr>.fsw:checked{background:var(--ac)}.fr>.fsw:checked::after{transform:translateX(20px)}
 .fcard{margin-top:12px;border-radius:14px;background:var(--card2);overflow:hidden}
 .fr{position:relative;border-top:1px solid var(--line)}.fcard>.fr:first-child{border-top:0}
@@ -379,6 +382,7 @@ svg text{fill:var(--mut);font-size:15px}
 .tbar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin-top:9px}
 .tbar span{min-width:3px}
 .tleg.hleg{flex-direction:row;gap:14px;margin-bottom:12px;font-size:12px}.hleg div{flex:none;overflow:visible}
+.tleg.hleg.four{display:grid;grid-template-columns:auto auto;justify-content:start;gap:4px 22px}
 .hleg.t1{gap:9px;font-size:11.5px}.hleg.t1 div,.hleg.t2 div{gap:4px}.hleg.t1 i,.hleg.t2 i{width:7px;height:7px}.hleg.t2{gap:7px;font-size:10.5px;letter-spacing:-.1px}.hleg.t3 .oth{display:none}
 .tleg{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:11px;font-weight:600}
 .tleg div{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -541,8 +545,47 @@ const lineOpts=cur=>ARS.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':'
 const pickBrand=v=>v==='Arsenal'?ARS[0]:v;
 const CATS=['Barbell','Dumbbell','Machine','Smith Machine','Cable','Bodyweight','Reps Only','Duration','Cardio','Other'];
 // ---- body parts: parent groups with specific muscles under them
-const BODY=[['Chest',[]],['Back',['Lats','Upper Back','Lower Back','Traps']],['Shoulders',['Front Delts','Side Delts','Rear Delts']],['Arms',['Biceps','Triceps','Forearms']],['Legs',['Quads','Hamstrings','Glutes','Calves','Adductors','Abductors']],['Core',['Abs','Obliques']],['Full Body',[]],['Cardio',[]]];
-const BODY_ALL=BODY.flatMap(g=>[g[0],...g[1]]);
+const BODY=[['Chest',[]],['Back',['Lats','Upper Back','Lower Back','Traps']],['Shoulders',['Front Delts','Side Delts','Rear Delts']],['Arms',['Biceps','Triceps','Forearms']],['Legs',['Quads','Hamstrings','Glutes','Calves','Adductors','Abductors']],['Core',['Abs','Obliques','Lower Back','Hip Flexors']],['Full Body',[]],['Cardio',[]]];
+const BODY_ALL=[...new Set(BODY.flatMap(g=>[g[0],...g[1]]))]; // Lower Back sits under Back and Core
+const bodySubs=g=>(BODY.find(b=>b[0]===g)||[0,[]])[1];
+// The main block a muscle belongs to. hint keeps Lower Back under Core when that is where you picked it
+const bodyGrp=(m,hint)=>!m?'':hint&&(hint===m||bodySubs(hint).includes(m))?hint:(BODY.find(g=>g[0]===m||g[1].includes(m))||[m])[0];
+// Specific muscle for a broad tag like Legs or Arms, worked out from the name. Empty when the name does not say.
+const SPEC={Legs:[[/calf|calves|tibial|toe raise/,'Calves'],[/adduct|sumo squat|copenhagen/,'Adductors'],[/abduct/,'Abductors'],[/leg curl|hamstring|romanian|\brdl\b|stiff|good morning|nordic/,'Hamstrings'],[/glute|hip thrust|bridge|hip extension|kick.?back|pull.?through|sumo deadlift|reverse hyper/,'Glutes'],[/squat|leg press|leg extension|lunge|step.?up|quad|wall sit|sled|box jump/,'Quads'],[/deadlift/,'Hamstrings']],
+ Arms:[[/wrist|forearm|grip|reverse curl|farmer|carry/,'Forearms'],[/tricep|push.?down|skull|jm press|\bdips?\b|kick.?back|overhead extension|close grip/,'Triceps'],[/curl|bicep/,'Biceps']],
+ Back:[[/shrug/,'Traps'],[/back extension|hyper|deadlift|superman|good morning/,'Lower Back'],[/pull.?down|pull.?up|chin.?up|pull.?over|one arm row|\blats?\b/,'Lats'],[/\brows?\b|rhomboid/,'Upper Back']],
+ Shoulders:[[/rear|reverse (fly|pec)|face pull/,'Rear Delts'],[/lateral|side raise|upright/,'Side Delts'],[/press|front raise|push.?up/,'Front Delts']],
+ Core:[[/oblique|twist|rotation|side bend|side plank|chop|pallof/,'Obliques'],[/back extension|superman|bird dog|hyper/,'Lower Back'],[/hip flex|knee raise|psoas/,'Hip Flexors'],[/crunch|sit.?up|plank|\babs?\b|leg raise|rollout|hollow|dead bug/,'Abs']]};
+const specMuscle=(m,name)=>{const r=(SPEC[m]||[]).find(r=>r[0].test(String(name||'').toLowerCase()));return r?r[1]:''};
+function groupOptions(sel,any){const g=bodyGrp(sel),ex2=[...new Set(S.exercises.map(e=>e.muscle).filter(m=>m&&!BODY_ALL.includes(m)))].sort();return `<option value="">${any}</option>`+[...BODY.map(b=>b[0]),...ex2].map(b=>`<option value="${esc(b)}" ${g===b?'selected':''}>${esc(b)}</option>`).join('')}
+// Main blocks first. Picking one opens its muscles as buttons.
+const bHint={};
+function subChips(p,sel){const g=bodyGrp(sel,bHint[p]),l=bodySubs(g);return l.length?`<button class="${sel===g?'on':''}" data-a="bsub" data-p="${p}" data-v="${g}" aria-pressed="${sel===g}">All ${g}</button>`+l.map(m=>`<button class="${sel===m?'on':''}" data-a="bsub" data-p="${p}" data-v="${m}" aria-pressed="${sel===m}">${m}</button>`).join(''):''}
+const subR=(p,sel)=>{const el=$('#'+p+'sub');if(el)el.innerHTML=subChips(p,sel)};
+// ---- emphasis tags: optional, a few per muscle. Lift guesses from the name until you pick your own (x.em)
+const EM={
+ Chest:[['Upper',/incline(?! push)|low to high|decline push/],['Mid',/^(?!.*(incline|decline|low to high|high to low|\bdip|pullover)).*(press|fly|push.?up|crossover|pec)/],['Lower',/decline(?! push)|high to low|\bdips?\b|incline push/],['Fly',/fly|crossover|pec deck/],['Stretch',/fly \(dumbbell|pull.?over/]],
+ Lats:[['Vertical Pull',/^(?!.*straight arm).*(pull.?down|pull.?up|chin.?up|muscle up)/],['Row',/\brows?\b/],['Straight Arm',/straight arm|pull.?over/]],
+ 'Upper Back':[['Retraction',/\brows?\b/],['Face Pull',/face pull/]],
+ Traps:[['Upper',/shrug/],['Mid',/\bt raise/],['Lower',/\by raise/]],
+ 'Lower Back':[['Extension',/back extension|superman(?! hold)|hyper/],['Isometric Hold',/deadlift|hold|bird dog/]],
+ 'Front Delts':[['Press',/press|push.?up/],['Raise',/raise/]],
+ 'Side Delts':[['Raise',/raise/],['Stretch',/behind/]],
+ 'Rear Delts':[['Fly',/fly|pec deck/],['Row',/\brows?\b/]],
+ Biceps:[['Long Head',/incline|drag|behind/],['Short Head',/preacher|spider|concentration/],['Neutral Grip',/hammer/],['Supinated',/^(?!.*(hammer|reverse)).*curl/]],
+ Triceps:[['Long Head',/overhead|skull/],['Pushdown',/push.?down|kick.?back/],['Press',/press|\bdips?\b|push.?up/]],
+ Forearms:[['Wrist Flexion',/^(?!.*reverse).*wrist curl/],['Wrist Extension',/reverse wrist/],['Grip',/farmer|carry|hang|grip/],['Rotation',/pronat|supinat/]],
+ Quads:[['Knee Extension',/leg extension|sissy/],['Squat',/^(?!.*split).*(squat|leg press)/],['Lunge',/lunge|split squat|step.?up/],['Deep Stretch',/hack|pendulum|sissy/]],
+ Hamstrings:[['Curl',/curl/],['Hinge',/deadlift|good morning|\brdl\b/],['Stretch',/seated leg curl|romanian|stiff/]],
+ Glutes:[['Hip Extension',/thrust|bridge|kick.?back|hip extension|hyper|pull.?through/],['Abduction',/abduct/],['Hinge',/deadlift|pull.?through/],['Lengthened',/lunge|squat/]],
+ Adductors:[['Adduction',/adduction/],['Hip Extension',/sumo/],['Stretch',/cossack|lateral lunge/]],
+ Abductors:[['Standing',/cable|standing/],['Seated',/machine|seated/]],
+ Calves:[['Straight Knee',/^(?!.*(seated|tibial|toe raise)).*calf/],['Bent Knee',/seated/],['Shin',/tibial|toe raise/]],
+ Abs:[['Crunch',/^(?!.*reverse).*(crunch|sit.?up)/],['Lower',/leg raise|knee raise|reverse crunch|\bl.sit/],['Anti-Extension',/plank|rollout|ab wheel|dead bug|hollow|mountain/]],
+ Obliques:[['Rotation',/twist|chop|rotation|oblique crunch/],['Anti-Rotation',/pallof/],['Side Bend',/side bend/],['Anti-Lateral Flexion',/side plank|suitcase/]]};
+const emGuess=(m,name)=>{const n=String(name||'').toLowerCase();return (EM[m]||[]).filter(t=>t[1].test(n)).map(t=>t[0])};
+function emOf(x){let y=x;for(let i=0;i<4&&y;i++){if(y.em&&y.muscle===x.muscle)return y.em;const id=y.parent||y.base;y=id&&S.exercises.find(z=>z.id===id)}return emGuess(x.muscle,x.name)}
+const muscLine=x=>[x.muscle,emOf(x).join(', ')].filter(Boolean).join(' · ');
 const muscleMatch=(sel,m)=>!sel||sel===m||((BODY.find(g=>g[0]===sel)||[0,[]])[1]).includes(m);
 function bodyOptions(sel,anyLabel){
  const o=b=>`<option value="${esc(b)}" ${sel===b?'selected':''}>${esc(b)}</option>`;
@@ -553,6 +596,8 @@ function libKey(n){const l=String(n).toLowerCase(),m=l.match(/\((barbell|dumbbel
 // specific muscles for the original starter exercises (only applied where the old broad value is still in place)
 const MFIX={'Lateral Raise (Dumbbell)':'Side Delts','Face Pull (Cable)':'Rear Delts','Shrug (Dumbbell)':'Traps','Triceps Pushdown (Cable)':'Triceps','Bicep Curl (Dumbbell)':'Biceps','Hammer Curl (Dumbbell)':'Biceps','Bicep Curl (Cable)':'Biceps','Skull Crusher (Barbell)':'Triceps','Squat (Barbell)':'Quads','Front Squat (Barbell)':'Quads','Romanian Deadlift (Barbell)':'Hamstrings','Goblet Squat (Dumbbell)':'Quads','Walking Lunge (Dumbbell)':'Quads','Bulgarian Split Squat (Dumbbell)':'Quads','Deadlift (Barbell)':'Lower Back','Bent Over Row (Barbell)':'Upper Back','One Arm Row (Dumbbell)':'Lats','Seated Cable Row':'Upper Back','Pull Up':'Lats','Chin Up':'Lats','Bodyweight Squat':'Quads','Lunge':'Quads','Sit Up':'Abs','Plank':'Abs','Wall Sit':'Quads','Dead Hang':'Lats','Leg Press (Machine)':'Quads','Leg Extension (Machine)':'Quads','Leg Curl (Machine)':'Hamstrings','Calf Raise (Machine)':'Calves','Rear Delt Fly (Machine)':'Rear Delts','Seated Row (Machine)':'Upper Back','Lat Pulldown (Machine)':'Lats','Assisted Pull Up (Machine)':'Lats','Bicep Curl (Machine)':'Biceps','Triceps Extension (Machine)':'Triceps','Hip Abduction (Machine)':'Abductors','Hip Adduction (Machine)':'Adductors','Ab Crunch (Machine)':'Abs'};
 const LIB=`@wr
+Hip Flexion (Cable)|Hip Flexors
+Hip Flexion (Machine)|Hip Flexors|M
 Decline Bench Press (Barbell)|Chest
 Close Grip Bench Press (Barbell)|Triceps
 Floor Press (Barbell)|Chest
@@ -1054,10 +1099,14 @@ function tplSummary(r){
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
 // log: newest version first, each note is [title, text, icon in UIC]
-const RELEASE={v:64,title:'Next Set Suggestions',log:[
+const RELEASE={v:64,title:'Next Set, Favorites And Tags',log:[
  [64,[
   ['Next Set Suggestions','Lift can work out your next set from your weight, reps and RIR and show it in the rest timer. Tap Use It to fill the set, then change anything before you tick it. Turn it on under the timer button or in Profile.','dial'],
-  ['Next Set Settings','Choose how many reps to leave, your rep range and the biggest jump. It is a guide only.','list']]],
+  ['Next Set Settings','Choose how many reps to leave, your rep range and the biggest jump. It is a guide only.','list'],
+  ['Favorites','Tap the star beside any exercise. Tap the star at the top of the list to see only your favorites. Generate Workouts uses them too.','heart'],
+  ['Emphasis Tags','Exercises can carry tags like Upper Chest or Long Head. Lift guesses them from the name. Change them in Edit Exercise.','tag'],
+  ['Clearer Muscle Bars','A leg day no longer lists Legs as its own slice. Broad tags like Legs, Arms and Shoulders now use the exact muscle.','chart'],
+  ['Shorter Body Part List','Pick a main block like Arms, then tap Biceps, Triceps or Forearms. Core now has Abs, Obliques, Lower Back and Hip Flexors.','body']]],
  [63,[
   ['Plate Loaded Switch','New Exercise and Edit Exercise have a Plate Loaded switch for machines. In a workout, find it under the ••• menu. Squat Press has plates on already.','plate'],
   ['Single Leg Names','Leg exercises in single mode now say Single Leg everywhere, including past workouts.','leg'],
@@ -1286,7 +1335,7 @@ const wtYmd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${S
 function wtOptions(bt){return [...new Set([...(WT_BY[bt]||WT_HYP),...WT_BASE,...wtCustom()])]}
 function matchWT(name){const n=String(name||'').toLowerCase();let best='';[...WT_ALL,...wtCustom()].forEach(t=>{const re=new RegExp('(^|[^a-z])'+t.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z]|$)');if(re.test(n)&&t.length>best.length)best=t});return best}
 function suggestWT(w){
- const UP=['Chest','Back','Lats','Upper Back','Lower Back','Traps','Shoulders','Front Delts','Side Delts','Rear Delts','Arms','Biceps','Triceps','Forearms'],LO=['Legs','Quads','Hamstrings','Glutes','Calves','Adductors','Abductors'],CO=['Core','Abs','Obliques'];
+ const UP=['Chest','Back','Lats','Upper Back','Lower Back','Traps','Shoulders','Front Delts','Side Delts','Rear Delts','Arms','Biceps','Triceps','Forearms'],LO=['Legs','Quads','Hamstrings','Glutes','Calves','Adductors','Abductors'],CO=['Core','Abs','Obliques','Hip Flexors'];
  if(!w.entries.length)return '';
  if(w.entries.every(e=>ex(e.ex).type==='dist'))return 'Cardio';
  let u=0,l=0,c=0,t=0;
@@ -1532,7 +1581,7 @@ const setupOf=x=>x.joined?'joined':x.single?'single':'two';
 const baseOf=x=>(x.single||x.joined)?(S.exercises.find(p=>p.id===x.parent)||x):x;
 function joinedFor(b){let v=S.exercises.find(y=>y.joined&&y.parent===b.id);if(!v){v=JSON.parse(JSON.stringify(b));v.id=uid();v.name=b.name+' – Joined Cables';v.parent=b.id;v.joined=true;delete v.single;S.exercises.push(v)}return v}
 // Leg exercise: by body part, or by name when the body part is missing or too broad to tell
-const LEG_M=/legs|glutes|quads|hamstrings|calves|adductors|abductors/i,LEG_SURE=/\bleg (extension|curl|press)|\bcal(f|ves)\b|hamstring|\bhip (ab|ad)duct/i,LEG_N=/\blegs?\b|squat|lunge|glute|\bquads?\b|\bhip\b|abduct|adduct|step.?up/i;
+const LEG_M=/legs|glutes|quads|hamstrings|calves|adductors|abductors|hip flexors/i,LEG_SURE=/\bleg (extension|curl|press)|\bcal(f|ves)\b|hamstring|\bhip (ab|ad)duct/i,LEG_N=/\blegs?\b|squat|lunge|glute|\bquads?\b|\bhip\b|abduct|adduct|step.?up/i;
 const isLeg=x=>LEG_M.test(x.muscle||'')||LEG_SURE.test(x.name||'')||((!x.muscle||x.muscle==='Full Body'||!BODY_ALL.includes(x.muscle))&&LEG_N.test(x.name||''));
 const toSL=n=>String(n).replace(/(\s–\s*Single) Arm\s*$/i,'$1 Leg');
 // Older single leg exercises were saved as "Single Arm". Names coming back from the Sheet follow the corrected exercise.
@@ -1739,22 +1788,28 @@ function renderSheet(){
 }
 
 // ================= exercise list view (shared) =================
-function filtered(f){const q=f.q.toLowerCase();return S.exercises.filter(e=>(!q||e.name.toLowerCase().includes(q))&&muscleMatch(f.body,e.muscle)&&(!f.cat||catOf(e)===f.cat)).sort((a,b)=>a.name.localeCompare(b.name))}
+function filtered(f){
+ const q=f.q.trim().toLowerCase(),base=S.exercises.filter(e=>muscleMatch(f.body,e.muscle)&&(!f.cat||catOf(e)===f.cat)&&(!f.fav||e.fav));
+ let l=q?base.filter(e=>e.name.toLowerCase().includes(q)):base;
+ if(q&&!l.length)l=base.filter(e=>{const h=(e.name+' '+muscLine(e)).toLowerCase();return q.split(/\s+/).every(w=>h.includes(w))}); // no name match: try muscle and tags
+ return l.sort((a,b)=>a.name.localeCompare(b.name));
+}
+const STAR='<svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900L3.500 9.700l5.900-.8z"/></svg>';
 function filterBar(p,f){
  return `<div class="search">${IC.search}<input id="${p}q" data-f="${p}q" placeholder="Search" value="${esc(f.q)}" autocapitalize="off"></div>
- <div class="filt"><select data-f="${p}body">${bodyOptions(f.body,'Any Body Part')}</select>
- <select data-f="${p}cat"><option value="">Any Category</option>${CATS.map(c=>`<option ${f.cat===c?'selected':''}>${c}</option>`).join('')}</select></div>`;
+ <div class="filt"><select data-f="${p}body" aria-label="Body Part">${groupOptions(f.body,'Any Body Part')}</select>
+ <select data-f="${p}cat"><option value="">Any Category</option>${CATS.map(c=>`<option ${f.cat===c?'selected':''}>${c}</option>`).join('')}</select><button class="favf ${f.fav?'on':''}" data-a="favf" data-p="${p}" aria-label="Favorites Only" aria-pressed="${!!f.fav}">${STAR}</button></div><div class="bsub" id="${p}sub">${subChips(p,f.body)}</div>`;
 }
 function listHTML(f,pre,sel){
  const items=filtered(f);
  const q=(f.q||'').trim(),exact=q&&S.exercises.some(e=>e.name.toLowerCase()===q.toLowerCase());
  const mk=q&&!exact?`<button class="lb big" data-a="new-named" data-name="${esc(q)}" style="margin:14px 0">+ Create "${esc(titleCase(q))}"</button>`:'';
- if(!items.length)return '<p class="mut" style="padding:20px 0 0">No exercises found.</p>'+(mk||`<button class="lb big" data-a="new-named" data-name="" style="margin:14px 0">+ New Exercise</button>`);
+ if(!items.length)return `<p class="mut" style="padding:20px 0 0">${f.fav&&!S.exercises.some(e=>e.fav)?'No favorites yet. Tap the star beside an exercise to add one.':'No exercises found.'}</p>`+(mk||`<button class="lb big" data-a="new-named" data-name="" style="margin:14px 0">+ New Exercise</button>`);
  let out='',cur='',letters=[];
  items.forEach(e=>{
   const L=e.name[0].toUpperCase();if(L!==cur){cur=L;letters.push(L);out+=`<div class="sec" id="${pre}-${L}">${L}</div>`}
   const si=sel?sel.indexOf(e.id):-1;
-  out+=`<div class="xrow ${si>=0?'sel':''}" data-a="${pre==='p'?'pk-row':'edit-ex'}" data-id="${e.id}"><div><div class="n">${esc(e.name)}</div><div class="m">${esc(e.muscle||'')}</div></div><div class="r">${esc(lastText(e))}${si>=0?`<span class="badge">${si+1}</span>`:''}</div></div>`;
+  out+=`<div class="xrow ${si>=0?'sel':''}" data-a="${pre==='p'?'pk-row':'edit-ex'}" data-id="${e.id}"><div><div class="n">${esc(e.name)}</div><div class="m">${esc(muscLine(e))}</div></div><div class="r">${esc(lastText(e))}${si>=0?`<span class="badge">${si+1}</span>`:''}<button class="favb ${e.fav?'on':''}" data-a="fav" data-id="${e.id}" aria-label="Favorite ${esc(e.name)}" aria-pressed="${!!e.fav}">${STAR}</button></div></div>`;
  });
  return out+mk+`<div class="az">${letters.map(l=>`<span data-a="az" data-id="${pre}-${l}">${l}</span>`).join('')}</div>`;
 }
@@ -1827,8 +1882,20 @@ function plRow(e){
  const on=(!t||t.value==='wr')&&(fx?ploOk(fx):!!($('#xmach')&&$('#xmach').checked)&&!!g&&g.value!=='Smith Machine'&&g.value!=='Assisted Machine');
  w.style.display=on?'block':'none';if(!plTouched)c.checked=plateAuto($('#xn').value,plBrand());
 }
+// Body Part shows the main blocks, Muscle shows what is inside the chosen one. The hidden xm holds the real value.
+let emSel=[],emTouched=false;
+function bpSync(){
+ const m=$('#xm'),g=$('#xmg'),u=$('#xms');if(!m||!g||!u)return;const v=m.value,gr=v==='__other'?v:bodyGrp(v,bHint.f),l=bodySubs(gr);
+ g.value=gr;if(v&&g.value!==gr){g.value='__other'}
+ $('#xmsw').style.display=l.length?'block':'none';if(l.length)u.innerHTML=`<option value="${gr}" ${v===gr?'selected':''}>Not Sure</option>`+l.map(q=>`<option ${v===q?'selected':''}>${q}</option>`).join('');
+}
+function emR(){
+ const w=$('#xemw'),m=$('#xm');if(!w||!m)return;const l=(EM[m.value]||[]).map(t=>t[0]);
+ if(!emTouched)emSel=emGuess(m.value,$('#xn').value);else emSel=emSel.filter(t=>l.includes(t));
+ w.style.display=l.length?'block':'none';$('#xem').innerHTML=l.map(t=>`<button class="${emSel.includes(t)?'on':''}" data-a="em" data-v="${t}" aria-pressed="${emSel.includes(t)}">${t}</button>`).join('');
+}
 function xStat(){
- plRow();
+ plRow();bpSync();emR();
  const el=$('#xstat');if(!el)return;const m=xMatch(),q=$('#xb');
  $('#xbwrap').classList.toggle('need',!!q&&!q.value);
  el.style.display=m?'block':'none';
@@ -2045,7 +2112,10 @@ function exForm(e,preName){
  <input id="xn" class="fname" data-f="exname" value="${esc(e.name)}" autocapitalize="words" placeholder="Exercise Name" aria-label="Exercise Name">
  ${isNew?'<div id="xstat" class="fstat" role="status" style="display:none"></div><textarea id="xlb" data-f="exlabel" style="display:none" aria-label="Label Text"></textarea><div id="xlbout"></div>':''}
  <div class="fcard">
- ${row('Body Part','xm','exmuscle',`<option value="">Choose</option>${bodyOptions(e.muscle&&!oth?e.muscle:(oth?'__other':''))}<option value="__other" ${oth?'selected':''}>Other…</option>`,`<input id="xmo" class="foth" placeholder="Type Body Part" autocapitalize="words" value="${esc(oth?e.muscle:'')}" style="display:${oth?'block':'none'}">`)}
+ <select id="xm" data-f="exmuscle" style="display:none" aria-hidden="true" tabindex="-1"><option value="">Choose</option>${bodyOptions(e.muscle&&!oth?e.muscle:(oth?'__other':''))}<option value="__other" ${oth?'selected':''}>Other…</option></select>
+ ${row('Body Part','xmg','exmgrp',`<option value="">Choose</option>${BODY.map(b=>`<option>${b[0]}</option>`).join('')}<option value="__other">Other…</option>`,`<input id="xmo" class="foth" placeholder="Type Body Part" autocapitalize="words" value="${esc(oth?e.muscle:'')}" style="display:${oth?'block':'none'}">`)}
+ <div id="xmsw">${row('Muscle','xms','exmsub','')}</div>
+ <div class="fr emw" id="xemw" style="display:none"><div class="eml">Emphasis <span>Optional</span></div><div class="bsub" id="xem"></div></div>
  ${e.fixed?`<div class="fr ftx"><span>Brand</span><b>${esc(e.brand)}</b></div>`:row('Category','xcg','excat',`<option value="">Auto</option>${['Barbell','Dumbbell','Machine','Assisted Machine','Smith Machine','Cable','Other'].map(c=>`<option ${curCat===c?'selected':''}>${c}</option>`).join('')}`)+`<input type="checkbox" id="xmach" ${e.machine?'checked':''} style="display:none" tabindex="-1" aria-hidden="true">
  <div id="xbwrap" style="display:${e.machine?'block':'none'}">${row('Brand','xb','exbrand',brandOpts(brandOf(e),isSmith(e)))}
  <div id="xhs" class="fask" style="display:none"><span>Which Hammer Strength?</span><div><button data-a="lb-hs" data-v="Hammer Strength MTS">MTS</button><button data-a="lb-hs" data-v="Hammer Strength Plate Loaded">Plate Loaded</button></div></div>
@@ -2056,7 +2126,7 @@ function exForm(e,preName){
  ${row('Tracks','xt','extype',Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${e.type===k?'selected':''}>${v.n}</option>`).join(''))}
  </div><p class="fnote" id="xnote"></p>
  <div class="row" style="margin-top:16px">${isNew?'':`<button class="lr" data-a="del-ex" data-id="${e.id}">Delete</button>`}<button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="save-ex" data-id="${e.id||''}">Save</button></div>`);
- plTouched=!isNew&&e.plo!=null;plRow(e);xStat();
+ plTouched=!isNew&&e.plo!=null;bHint.f='';emTouched=!isNew&&!!e.em;emSel=isNew?[]:emOf(e).slice();plRow(e);xStat();
 }
 
 // ================= picker =================
@@ -2449,6 +2519,9 @@ function migrate(){
   S.routines.forEach(r=>r.items.forEach(i=>{const x=S.exercises.find(y=>y.id===i.ex);if(brandable(x)&&i.brand&&i.brand!=='Any'){const bx=brandedEx(x,i.brand);if(bx)i.ex=bx.id}}));
   S.mig6=1;
  }
+ if(!S.migHF){const have=new Set(S.exercises.map(e=>libKey(e.name)));seed().filter(e=>e.muscle==='Hip Flexors'&&!have.has(libKey(e.name))).forEach(e=>S.exercises.push(e));S.migHF=1}
+ // Broad tags (Legs, Arms, Shoulders...) become the specific muscle when the name makes it clear
+ S.exercises.forEach(x=>{const m=specMuscle(x.muscle,x.name);if(m)x.muscle=m});
  fixSingleLegNames();
  if(!S.migSq){S.exercises.forEach(x=>{if(isMachine(x)&&/squat press/i.test(x.name||'')&&x.pm==null&&x.plo==null)x.pm=true});S.migSq=1}
  if(S.active){S.active.name=titleCase(S.active.name||'Workout');S.active.entries.forEach(fix)}
@@ -2491,6 +2564,7 @@ document.addEventListener('click',e=>{
    ${en.ss?`<button class="mi" data-a="ss-off" data-ei="${ei}">Remove From Superset</button>`:''}
    ${ei>0?`<button class="mi" data-a="mv-up" data-ei="${ei}">Move Up</button>`:''}
    ${ei<w.entries.length-1?`<button class="mi" data-a="mv-dn" data-ei="${ei}">Move Down</button>`:''}
+   <button class="mi" data-a="exfav" data-ei="${ei}">${ex(en.ex).fav?'Remove From Favorites':'Add To Favorites'}</button>
    ${ploOk(ex(en.ex))?`<button class="mi" data-a="plo" data-ei="${ei}" aria-pressed="${isPlateLoaded(ex(en.ex),entryBrand(en))}">Plate Loaded${isPlateLoaded(ex(en.ex),entryBrand(en))?' ✓':''}</button>`:''}
    <button class="mi bad" data-a="rm-ex" data-ei="${ei}">Remove Exercise</button>`);break}
   case 'ss-prev':{const en=w.entries[+d.ei],pv=w.entries[+d.ei-1];const g=pv.ss||uid();pv.ss=g;en.ss=g;save();closeModal();renderSheet();break}
@@ -2578,6 +2652,11 @@ document.addEventListener('click',e=>{
   case 'srm':{const x=S.exercises.find(x=>x.id===d.id);getSettings(x,d.brand).splice(+d.i,1);save();closeModal();renderSheet();break}
   // picker
   case 'pk-close':closePicker();break;
+  case 'fav':{const x=S.exercises.find(x=>x.id===d.id);if(!x)break;if(x.fav)delete x.fav;else x.fav=true;save();if(pick.on)pkList();else renderXList();toast(x.fav?'Added to favorites':'Removed from favorites');break}
+  case 'favf':{const f=d.p==='p'?pick:xf;f.fav=!f.fav;el.classList.toggle('on',f.fav);el.setAttribute('aria-pressed',f.fav);if(d.p==='p')pkList();else renderXList();break}
+  case 'bsub':{const p=d.p;if(p==='t'){tplF.muscle=d.v;tplRefresh()}else{(p==='p'?pick:xf).body=d.v;if(p==='p')pkList();else renderXList()}subR(p,d.v);break}
+  case 'em':{const i=emSel.indexOf(d.v);if(i>=0)emSel.splice(i,1);else emSel.push(d.v);emTouched=true;emR();break}
+  case 'exfav':{const x=S.exercises.find(x=>x.id===w.entries[+d.ei].ex);if(x){if(x.fav)delete x.fav;else x.fav=true;save();closeModal();toast(x.fav?'Added to favorites':'Removed from favorites')}break}
   case 'pk-new':exForm(null);break;
   case 'pk-row':{const i=pick.sel.indexOf(d.id);if(i>=0)pick.sel.splice(i,1);else pick.sel.push(d.id);pkHead();pkList();break}
   case 'pk-add':if(pick.sel.length)pickDone(false);break;
@@ -2612,8 +2691,9 @@ document.addEventListener('click',e=>{
   case 'lb-hs':setBrand(d.v);break;
   case 'save-ex':{const n=titleCase($('#xn').value.trim());if(!n){toast('Name required');break}
    {const q=$('#xb'),m=$('#xmach');if(q&&m&&m.checked&&!q.value){toast('Choose The Machine Brand');q.scrollIntoView({block:'center'});break}}
-   {const m=!d.id&&xMatch();if(m&&m.b){const x=brandedEx(m.x,m.b);if(plTouched&&ploOk(x)&&isPlateLoaded(x,m.b)!==$('#xpl').checked)setPlo(x,$('#xpl').checked,m.b);save();closeModal();if(pick.on){if(!pick.sel.includes(x.id))pick.sel.push(x.id);pkHead();pkList()}else renderAll();toast(m.have?'Already in your library':m.b+' version added');break}}
+   {const m=!d.id&&xMatch();if(m&&m.b){const x=brandedEx(m.x,m.b);if(emTouched)x.em=emSel.slice();if(plTouched&&ploOk(x)&&isPlateLoaded(x,m.b)!==$('#xpl').checked)setPlo(x,$('#xpl').checked,m.b);save();closeModal();if(pick.on){if(!pick.sel.includes(x.id))pick.sel.push(x.id);pkHead();pkList()}else renderAll();toast(m.have?'Already in your library':m.b+' version added');break}}
    const mach=$('#xmach'),cg=$('#xcg');const o={name:n,type:$('#xt').value,muscle:titleCase(($('#xm').value==='__other'?$('#xmo').value:$('#xm').value).trim()),mv:$('#xmv').value};
+   o.muscle=specMuscle(o.muscle,n)||o.muscle;o.em=emTouched?emSel.slice():undefined;
    if(cg){o.cat=(cg.value==='Machine'||cg.value==='Assisted Machine')?'':cg.value;if(cg.value==='Assisted Machine'){o.asst=true;o.type='wr'}else o.asst=cg.value===''?null:false}
    if(mach){o.machine=mach.checked||(!!cg&&(cg.value==='Machine'||cg.value==='Smith Machine'||cg.value==='Assisted Machine'));o.brand=$('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value}
    {const cur=d.id&&S.exercises.find(x=>x.id===d.id);if(!(cur&&cur.fixed)){const cb=$('#xcb');if(catOf({name:n,type:o.type,cat:o.cat,machine:o.machine})==='Cable')o.brand=cb&&cb.value!=='Any'?cb.value:'';else if(!o.machine)o.brand=''}}
@@ -2687,9 +2767,11 @@ document.addEventListener('change',e=>{
  else if(f==='handle'){const ei=+t.dataset.ei,en=S.active.entries[ei];if(t.value==='__other'){openHandleModal(ei);return}en.handle=t.value;save();renderSheet()}
  else if(f==='brand'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);const nb=pickBrand(t.value);en.brand=nb;if(x){x.brand=nb;seedFromBranded(x,nb);en.cs=getSettings(x,nb).some(r=>r.v)}save();renderSheet()}
  else if(f==='line'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.brand=t.value;if(x){x.brand=t.value;seedFromBranded(x,t.value);en.cs=getSettings(x,t.value).some(r=>r.v)}save();renderSheet()}
- else if(f==='xbody'){xf.body=t.value;renderXList()}
+ else if(f==='xbody'){xf.body=t.value;bHint.x=t.value;subR('x',xf.body);renderXList()}
  else if(f==='xcat'){xf.cat=t.value;renderXList()}
- else if(f==='pbody'){pick.body=t.value;pkList()}
+ else if(f==='pbody'){pick.body=t.value;bHint.p=t.value;subR('p',pick.body);pkList()}
+ else if(f==='exmgrp'){const n=$('#xn').value,v=t.value,g=specMuscle(v,n);$('#xm').value=g||v;bHint.f=v;$('#xmo').style.display=v==='__other'?'block':'none';xStat()}
+ else if(f==='exmsub'){$('#xm').value=t.value;xStat()}
  else if(f==='pcat'){pick.cat=t.value;pkList()}
  else if(f==='wname'){t.value=titleCase(t.value);S.active.name=t.value;save();renderMini()}
  else if(f==='slabel'||f==='sval'){if(f==='sval'&&otherEdit){otherEdit=null;setTimeout(renderSheet,0)}t.value=cap(t.value);const x=S.exercises.find(x=>x.id===t.dataset.id);if(x){const r=getSettings(x,t.dataset.brand)[+t.dataset.i];if(r){r[f==='slabel'?'k':'v']=t.value;if(r.k==='Start Weight'){swRefresh(x,t.dataset.brand);setTimeout(renderSheet,0)}save()}}}
@@ -2930,24 +3012,29 @@ document.addEventListener('pointerup',pDragEnd);document.addEventListener('point
 // Muscles themselves are never tagged by hand: they are worked out from the exercises in the template.
 let tplF={q:'',muscle:'',block:'',tag:''},tagEd=null;
 // list is [[muscle, sets], …]. Sets with no muscle still count toward the total, so they show up as the gray remainder.
+// A broad tag (Legs, Arms...) is swapped for the specific muscle. If the name does not say which, it is left out whenever the
+// same workout already shows a muscle from that block, so a leg day never reads as part Legs.
 function muscleSplit(list){
  const c={};let tot=0;
+ list=list.map(([m,n,name])=>[specMuscle(m,name)||m,n]);
+ const has=new Set(list.filter(l=>l[1]>0).map(l=>l[0]));
+ list=list.filter(([m])=>!(bodySubs(m).length&&bodySubs(m).some(q=>has.has(q))));
  list.forEach(([m,n])=>{tot+=n;if(m)c[m]=(c[m]||0)+n});
  tot=tot||1;
  return Object.entries(c).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(([m,n])=>({m,n,p:Math.max(1,Math.round(n/tot*100))}));
 }
-const tplMuscles=r=>muscleSplit(r.items.map(i=>[ex(i.ex).muscle,i.sets||0]));
+const tplMuscles=r=>muscleSplit(r.items.map(i=>[ex(i.ex).muscle,i.sets||0,ex(i.ex).name]));
 // Recorded workouts count working sets only. A left and a right set together count as one, as they do in a template.
-const wMuscles=w=>muscleSplit(w.entries.map(e=>[ex(e.ex).muscle,e.sets.reduce((n,s)=>n+(isWT(s.t)?0:s.side?.5:1),0)]));
+const wMuscles=w=>muscleSplit(w.entries.map(e=>[ex(e.ex).muscle,e.sets.reduce((n,s)=>n+(isWT(s.t)?0:s.side?.5:1),0),ex(e.ex).name]));
 function splitBar(ms){
- const top=ms.slice(0,3),rest=Math.max(0,100-top.reduce((n,x)=>n+x.p,0));
+ const top=ms.slice(0,ms.length===4?4:3);let rest=Math.max(0,100-top.reduce((n,x)=>n+x.p,0));if(top.length===ms.length&&rest<3)rest=0; // four muscles all get a name; small gaps are only rounding
  return {top,rest,bar:`<div class="tbar" role="img" aria-label="Muscle split: ${esc(top.map(x=>x.m+' '+x.p+'%').join(', '))}">${top.map((x,i)=>`<span class="bs${i}" style="width:${x.p}%"></span>`).join('')}${rest?`<span class="bs3" style="width:${rest}%"></span>`:''}</div>`};
 }
 // Keep each History legend on one line: tighten it in steps, and only on a very narrow screen drop Other (the bar still shows it)
-function fitLegends(){document.querySelectorAll('.hleg').forEach(l=>{for(const c of ['t1','t2','t1 t3','t2 t3']){if(l.scrollWidth<=l.clientWidth)return;l.className='tleg hleg '+c}})}
+function fitLegends(){document.querySelectorAll('.hleg:not(.four)').forEach(l=>{for(const c of ['t1','t2','t1 t3','t2 t3']){if(l.scrollWidth<=l.clientWidth)return;l.className='tleg hleg '+c}})}
 function histBar(w){
  const {top,rest,bar}=splitBar(wMuscles(w));
- return top.length?`${bar}<div class="tleg hleg">${top.map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}${rest?`<div class="oth"><i class="bs3"></i>Other ${rest}%</div>`:''}</div>`:'';
+ return top.length?`${bar}<div class="tleg hleg${top.length>3?' four':''}">${top.map((x,i)=>`<div><i class="bs${i}"></i>${esc(x.m)} ${x.p}%</div>`).join('')}${rest?`<div class="oth"><i class="bs3"></i>Other ${rest}%</div>`:''}</div>`:'';
 }
 const tplVis=r=>tplMuscles(r).filter(x=>!(r.hide||[]).includes(x.m));
 const unShout=t=>{t=String(t);return /[A-Z]/.test(t)&&t===t.toUpperCase()?t.toLowerCase():t};
@@ -2987,9 +3074,9 @@ function tplFilterHTML(){
  const tg=tplTags();
  return `<div class="search" style="margin-top:12px">${IC.search}<input data-tf="q" placeholder="Search Templates Or Muscles" value="${esc(tplF.q)}" autocapitalize="off" aria-label="Search Templates"></div>
  <div class="tfil" style="grid-template-columns:repeat(${tg.length?3:2},minmax(0,1fr))">
- <select data-tf="muscle" class="${tplF.muscle?'on':''}" aria-label="Muscle">${bodyOptions(tplF.muscle,'Muscle')}</select>
+ <select data-tf="muscle" class="${tplF.muscle?'on':''}" aria-label="Body Part">${groupOptions(tplF.muscle,'Body Part')}</select>
  <select data-tf="block" class="${tplF.block?'on':''}" aria-label="Block Type"><option value="">Block</option>${Object.keys(PBT).map(k=>`<option value="${k}" ${tplF.block===k?'selected':''}>${pLbl(k)}</option>`).join('')}</select>
- ${tg.length?`<select data-tf="tag" class="${tplF.tag?'on':''}" aria-label="Tag"><option value="">Tag</option>${tg.map(k=>`<option ${tplF.tag===k?'selected':''}>${esc(k)}</option>`).join('')}</select>`:''}</div>
+ ${tg.length?`<select data-tf="tag" class="${tplF.tag?'on':''}" aria-label="Tag"><option value="">Tag</option>${tg.map(k=>`<option ${tplF.tag===k?'selected':''}>${esc(k)}</option>`).join('')}</select>`:''}</div><div class="bsub" id="tsub">${subChips('t',tplF.muscle)}</div>
  <div id="tplres">${tplResHTML()}</div>`;
 }
 function tplRefresh(){
@@ -2997,7 +3084,7 @@ function tplRefresh(){
  document.querySelectorAll('.tfil select').forEach(s=>s.classList.toggle('on',!!s.value));
 }
 document.addEventListener('input',e=>{const t=e.target.closest('[data-tf]');if(!t)return;tplF[t.dataset.tf]=t.value;tplRefresh()});
-document.addEventListener('change',e=>{const t=e.target.closest('[data-tf]');if(!t)return;tplF[t.dataset.tf]=t.value;tplRefresh()});
+document.addEventListener('change',e=>{const t=e.target.closest('[data-tf]');if(!t)return;tplF[t.dataset.tf]=t.value;if(t.dataset.tf==='muscle'){bHint.t=t.value;subR('t',t.value)}tplRefresh()});
 // ---- tag editor
 function tplTitleHTML(r){const p=tplParts(r.name);return `${p.sub?`<div class="pdl">${esc(p.sub)}</div>`:''}<h3 style="margin-top:0">${esc(p.main)}</h3>`}
 function tplMetaHTML(r){
@@ -3204,7 +3291,8 @@ function genLibFav(){
  const byId=new Map(S.exercises.map(x=>[x.id,x]));
  const custom=S.exercises.filter(x=>gUsable(x)&&!D.has(titleCase(x.name)));
  const used=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([id])=>byId.get(id)).filter(gUsable).slice(0,25);
- return [...new Set([...custom,...used].map(x=>x.name))].filter(gEqOk).slice(0,45);
+ const star=S.exercises.filter(x=>x.fav&&gUsable(x));
+ return [...new Set([...star,...custom,...used].map(x=>x.name))].filter(gEqOk).slice(0,45);
 }
 function genGroups(names){
  const g={};
@@ -3278,7 +3366,7 @@ function genPrompt(){
  if(f.libMode==='full')L.push('- My full exercise library is attached as a file named lift-exercises.txt. Prefer exercises from it, using its exact names. If no file is attached, use standard names.');
  L.push(`- My experience level: ${f.exp}.`);
  if(f.inj.length)L.push(`- Injuries or limitations to work around: ${f.inj.join('; ')}.`);
- if(f.fav.length)L.push(`- Favourite exercises to include where they fit: ${f.fav.join('; ')}.`);
+ {const fv=[...new Set([...f.fav,...S.exercises.filter(x=>x.fav&&gUsable(x)).map(x=>x.name).filter(gEqOk).slice(0,15)])];if(fv.length)L.push(`- Favourite exercises to include where they fit: ${fv.join('; ')}.`)}
  if(f.avoid.length)L.push(`- Exercises to avoid: ${f.avoid.join('; ')}.`);
  if(f.notes.trim())L.push(`- Other notes from me: ${f.notes.trim()}`);
  L.push('');
@@ -3328,7 +3416,7 @@ const cd=$('#g-ctxd');
  if(ld){
   const nf=genLibFav().length,na=genLibAll().length,kb=Math.max(1,Math.round(genLibFile().length/1024));
   ld.textContent=f.libMode==='off'?'The prompt asks for standard exercise names. Anything new is added to your library when you paste the reply. This keeps the prompt short.'
-   :f.libMode==='fav'?`Adds your custom and most used exercises (${nf} right now), grouped by equipment. A few hundred characters.`
+   :f.libMode==='fav'?`Adds your starred, custom and most used exercises (${nf} right now), grouped by equipment. A few hundred characters.`
    :`Keeps the prompt short and points to a file of your ${na} exercises (about ${kb} KB). Share or save the file, then attach it in the chat after it opens.`;
   if(lf)lf.style.display=f.libMode==='full'?'flex':'none';
  }
