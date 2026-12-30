@@ -321,6 +321,7 @@ textarea.pastebox::placeholder{color:var(--ac);opacity:.7}
 #scan.nocam .scf,#scan.nocam .shut{visibility:hidden}
 .fh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.fh h3{margin:0}.fh .lb{display:flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;font-size:15px}.fh svg{width:19px;height:19px}
 .fname{font-size:20px;font-weight:700;padding:15px 14px;border-radius:14px}
+#xplw{padding:11px 0}.fr>.fsw{appearance:none;-webkit-appearance:none;display:block;width:50px;height:30px;min-height:0;padding:0;margin:0 14px 0 auto;border:0;border-radius:15px;background:color-mix(in srgb,var(--mut) 45%,transparent);position:relative;cursor:pointer;transition:background .15s}.fr>.fsw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.fr>.fsw:checked{background:var(--ac)}.fr>.fsw:checked::after{transform:translateX(20px)}
 .fcard{margin-top:12px;border-radius:14px;background:var(--card2);overflow:hidden}
 .fr{position:relative;border-top:1px solid var(--line)}.fcard>.fr:first-child{border-top:0}
 .fr>label,.ftx>span{position:absolute;left:14px;top:0;bottom:0;display:flex;align-items:center;font-size:16px;font-weight:700;color:var(--tx);pointer-events:none}
@@ -526,7 +527,7 @@ const SMITH_BRANDS=['Life Fitness','Hammer Strength','Precor','Matrix','Hoist','
 const isSmith=x=>!!x&&(x.cat==='Smith Machine'||/\(smith machine\)/i.test(x.name||''));
 const PLATE_BRANDS=['Hammer Strength Plate Loaded','Hammer Strength MTS','Arsenal Reloaded','Arsenal FORGE-X'];
 // Machines that are plate loaded whatever brand is picked
-const PLATE_NAMES=/belt squat/i;
+const PLATE_NAMES=/belt squat|squat press/i;
 const isArs=b=>ARS.includes(b);
 // Brand picker is two steps for Arsenal: pick Arsenal Strength, then pick the line
 const brandOpts=(cur,smith)=>{if(smith==='cable'){const l=CABLE_BRANDS.slice();if(cur&&cur!=='Any'&&!l.includes(cur))l.unshift(cur);return `<option value="Any" ${!cur||cur==='Any'?'selected':''}>No Brand</option>`+l.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`).join('')}if(smith){const l=SMITH_BRANDS.slice();if(cur&&cur!=='Any'&&!l.includes(cur))l.unshift(cur);return l.map(b=>`<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`).join('')}let d=false;return MBRANDS.map(b=>{if(isArs(b)){if(d)return '';d=true;return `<option value="Arsenal" ${isArs(cur)?'selected':''}>Arsenal Strength</option>`}return `<option value="${esc(b)}" ${cur===b?'selected':''}>${esc(b)}</option>`}).join('')};
@@ -824,7 +825,7 @@ function brandifyEntries(entries,fromSession){
  });
 }
 // Keep the plain machine's settings view in step with the branded exercise before you use it
-function seedFromBranded(x,b){const bx=findBranded(x,b);if(bx&&bx.settings&&bx.settings[b]){x.settings=x.settings||{};x.settings[b]=JSON.parse(JSON.stringify(bx.settings[b]))}}
+function seedFromBranded(x,b){const bx=findBranded(x,b);if(bx&&x.pm==null&&bx.pm!=null)x.pm=bx.pm;if(bx&&bx.settings&&bx.settings[b]){x.settings=x.settings||{};x.settings[b]=JSON.parse(JSON.stringify(bx.settings[b]))}}
 function resolveBr(exId,b){const x=S.exercises.find(y=>y.id===exId),bx=findBranded(x,b);return bx?bx.id:exId}
 const ekey=e=>e.ex+'|'+entryBrand(e);
 const valid=s=>s.t!=='W'&&s.t!=='T';
@@ -960,7 +961,11 @@ function tplSummary(r){
 // Release notes. Each push: bump v (match the sw.js cache number), update title and notes.
 // The banner on Start Workout shows until it is dismissed, then stays hidden until v changes.
 // log: newest version first, each note is [title, text, icon in UIC]
-const RELEASE={v:62,title:'Muscle Split In History',log:[
+const RELEASE={v:63,title:'Plates On Any Machine',log:[
+ [63,[
+  ['Plate Loaded Switch','New Exercise and Edit Exercise have a Plate Loaded switch for machines. In a workout, find it under the ••• menu. Squat Press has plates on already.','plate'],
+  ['Single Leg Names','Leg exercises in single mode now say Single Leg everywhere, including past workouts.','leg'],
+  ['Extra Reps','Editing extra reps shows the new total as you type. Tapping outside the box now saves your change.','add']]],
  [62,[
   ['Muscle Split In History','Every finished workout now shows its muscle split bar, like your templates. It counts working sets, so warm-ups and feelers are left out.','chart']]],
  [61,[
@@ -1388,7 +1393,17 @@ function cardioBlock(e,ei,prev){
 }
 // ---- plate mode helpers
 const PLATES={lb:[45,35,25,10,5,2.5],kg:[25,20,15,10,5,2.5,1.25]},BARS={lb:[45,35,25,15],kg:[20,15,10]};
-const isPlateLoaded=(x,b)=>isMachine(x)&&(PLATE_BRANDS.includes(b)||PLATE_NAMES.test(x.name||''));
+const plateAuto=(n,b)=>PLATE_BRANDS.includes(b)||PLATE_NAMES.test(n||'');
+// x.plo is your own Plate Loaded choice. Not set means Lift goes by the brand and name. A branded machine's choice wins over the plain one.
+const ploOf=(x,b)=>{const f=x.fixed?null:findBranded(x,b);return f&&f.plo!=null?f.plo:x.plo};
+const isPlateLoaded=(x,b)=>{if(!isMachine(x))return false;const o=ploOf(x,b);return o!=null?o:plateAuto(x.name,b)};
+const ploOk=x=>x.type==='wr'&&isMachine(x)&&!isSmith(x)&&!isAsst(x);
+// The two sided and single versions are the same machine, so they change together
+function setPlo(x,v,b){
+ const t=new Set([x]);const pair=y=>S.exercises.forEach(z=>{if((y.parent&&z.id===y.parent)||(z.single&&z.parent===y.id))t.add(z)});pair(x);
+ if(!x.fixed&&b&&b!=='Any')[...t].forEach(y=>{const f=findBranded(y,b);if(f){t.add(f);pair(f)}});
+ t.forEach(y=>{y.plo=v;y.pm=v});
+}
 const barLike=x=>x.type==='wr'&&!isMachine(x)&&catOf(x)==='Barbell';
 // Smith bar starting weight by brand (lb). Typical figures, models vary, so it can be changed per brand.
 const SMITH_BAR={'Life Fitness':20,'Hammer Strength':30,'Precor':25,'Matrix':25,'Hoist':25,'Atlantis':25,'Nautilus':15,'Cybex':15,'Technogym':20,'Body-Solid':25};
@@ -1420,7 +1435,13 @@ const cSet=x=>!!x&&x.type==='wr'&&!isMachine(x)&&!isSmith(x)&&!isAsst(x)&&catOf(
 const setupOf=x=>x.joined?'joined':x.single?'single':'two';
 const baseOf=x=>(x.single||x.joined)?(S.exercises.find(p=>p.id===x.parent)||x):x;
 function joinedFor(b){let v=S.exercises.find(y=>y.joined&&y.parent===b.id);if(!v){v=JSON.parse(JSON.stringify(b));v.id=uid();v.name=b.name+' – Joined Cables';v.parent=b.id;v.joined=true;delete v.single;S.exercises.push(v)}return v}
-const isLeg=x=>/legs|glutes|quads|hamstrings|calves|adductors|abductors/i.test(x.muscle||'');
+// Leg exercise: by body part, or by name when the body part is missing or too broad to tell
+const LEG_M=/legs|glutes|quads|hamstrings|calves|adductors|abductors/i,LEG_SURE=/\bleg (extension|curl|press)|\bcal(f|ves)\b|hamstring|\bhip (ab|ad)duct/i,LEG_N=/\blegs?\b|squat|lunge|glute|\bquads?\b|\bhip\b|abduct|adduct|step.?up/i;
+const isLeg=x=>LEG_M.test(x.muscle||'')||LEG_SURE.test(x.name||'')||((!x.muscle||x.muscle==='Full Body'||!BODY_ALL.includes(x.muscle))&&LEG_N.test(x.name||''));
+const toSL=n=>String(n).replace(/(\s–\s*Single) Arm\s*$/i,'$1 Leg');
+// Older single leg exercises were saved as "Single Arm". Names coming back from the Sheet follow the corrected exercise.
+const slName=n=>{const t=toSL(n);if(t===String(n))return n;const l=t.toLowerCase(),o=String(n).toLowerCase();return S.exercises.some(x=>x.name.toLowerCase()===l)&&!S.exercises.some(x=>x.name.toLowerCase()===o)?t:n};
+function fixSingleLegNames(){let c=0;S.exercises.forEach(x=>{if(x.single&&isLeg(x)&&toSL(x.name)!==x.name){x.name=toSL(x.name);c++}});if(c)((S.sync&&S.sync.log)||[]).forEach(r=>r.ex=slName(r.ex));return c}
 const plSide=pl=>Object.keys(pl||{}).reduce((n,k)=>n+(+k)*pl[k],0);
 const plMult=(x,s)=>barish(x)?2:((x.single||(s&&s.side))?1:2);
 const swOf=(e,x)=>{if(!startOk(x))return null;const r=getSettings(x,entryBrand(e)).find(r=>r.k==='Start Weight');const v=r?num(r.v):0;return v>0?v:null};
@@ -1549,9 +1570,11 @@ function openHandleModal(ei){
  modal(`<h3>New Handle</h3><input id="hn" placeholder="Handle Name" autocapitalize="words"><div class="row" style="margin-top:12px"><button class="grow" data-a="handle-cancel">Cancel</button><button class="pri grow" data-a="handle-save" data-ei="${ei}">Save</button></div>`);
  const el=$('#hn');if(el)el.focus();
 }
+// The new total, shown while you type
+const segPrev=(st,k,v)=>{const x=(st.x||[]).slice(),n=Math.max(0,Math.round(num(v)));if(k==='')x.push(n);else x[+k]=n;const l=[num(repBase(st)),...x.filter(q=>q>0)];return `${l.join(' + ')} = ${r2(l.reduce((a,q)=>a+q,0))} Reps`};
 function segModal(ei,si,k){
  const st=S.active.entries[ei].sets[si],isNew=k==='',at=`data-ei="${ei}" data-si="${si}" data-k="${k}"`;
- modal(`<h3>${isNew?'Add Reps':'Edit Extra Reps'}</h3><p class="sm mut" style="margin:0 0 8px">${isNew?'Reps you did after stopping to reset. They are added to this set\'s total.':'Change the number or remove it. The set total updates.'}</p><input id="sgn" type="number" inputmode="numeric" placeholder="Reps" value="${isNew?'':st.x[+k]}"><div class="row" style="margin-top:12px">${isNew?'':`<button class="lr" data-a="seg-rm" ${at}>Remove</button>`}<button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="seg-save" ${at}>${isNew?'Add':'Save'}</button></div>`);
+ modal(`<h3>${isNew?'Add Reps':'Edit Extra Reps'}</h3><p class="sm mut" style="margin:0 0 8px">${isNew?'Reps you did after stopping to reset. They are added to this set\'s total.':'Change the number or remove it. The set total updates.'}</p><input id="sgn" type="number" inputmode="numeric" placeholder="Reps" data-f="segn" ${at} value="${isNew?'':st.x[+k]}"><p id="sgt" style="margin:10px 0 0;font-weight:700" aria-live="polite">${segPrev(st,k,isNew?'':st.x[+k])}</p><div class="row" style="margin-top:12px">${isNew?'':`<button class="lr" data-a="seg-rm" ${at}>Remove</button>`}<button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="seg-save" ${at}>${isNew?'Add':'Save'}</button></div>`);
  const el=$('#sgn');if(el)el.focus();
 }
 function togglesHTML(x,eb,ei,e){
@@ -1698,7 +1721,17 @@ function xMatch(){
  const mu=$('#xm').value==='__other'?$('#xmo').value:$('#xm').value;if(mu!==(x.muscle||'')||$('#xt').value!==x.type)return null;
  const b=$('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value;return {x,b,have:b?findBranded(x,b):null};
 }
+// Plate Loaded switch: follows the brand and name until you flip it yourself
+let plTouched=false,plFixed=null;
+const plBrand=()=>{if(plFixed)return plFixed;const b=$('#xb');return b?(b.value==='Arsenal'?$('#xl').value:b.value):''};
+function plRow(e){
+ if(e!==undefined)plFixed=e.fixed?e.brand:null;const w=$('#xplw'),c=$('#xpl');if(!w)return;
+ const g=$('#xcg'),t=$('#xt'),fx=plFixed?S.exercises.find(x=>x.id===(document.querySelector('[data-a="save-ex"]')||{dataset:{}}).dataset.id):null;
+ const on=(!t||t.value==='wr')&&(fx?ploOk(fx):!!($('#xmach')&&$('#xmach').checked)&&!!g&&g.value!=='Smith Machine'&&g.value!=='Assisted Machine');
+ w.style.display=on?'block':'none';if(!plTouched)c.checked=plateAuto($('#xn').value,plBrand());
+}
 function xStat(){
+ plRow();
  const el=$('#xstat');if(!el)return;const m=xMatch(),q=$('#xb');
  $('#xbwrap').classList.toggle('need',!!q&&!q.value);
  el.style.display=m?'block':'none';
@@ -1920,12 +1953,13 @@ function exForm(e,preName){
  <div id="xbwrap" style="display:${e.machine?'block':'none'}">${row('Brand','xb','exbrand',brandOpts(brandOf(e),isSmith(e)))}
  <div id="xhs" class="fask" style="display:none"><span>Which Hammer Strength?</span><div><button data-a="lb-hs" data-v="Hammer Strength MTS">MTS</button><button data-a="lb-hs" data-v="Hammer Strength Plate Loaded">Plate Loaded</button></div></div>
  <div id="xlwrap" style="display:${isArs(brandOf(e))?'block':'none'}">${row('Arsenal Line','xl','exline',lineOpts(isArs(brandOf(e))?brandOf(e):ARS[0]))}</div></div>`}
+ <div class="fr" id="xplw" style="display:none"><label for="xpl">Plate Loaded</label><input type="checkbox" role="switch" class="fsw" id="xpl" data-f="explate" ${!isNew&&isPlateLoaded(e,brandOf(e))?'checked':''}></div>
  <div id="xcbwrap" style="display:${catOf(e)==='Cable'&&!e.fixed?'block':'none'}">${row('Cable Brand','xcb','',brandOpts(e.brand,'cable'))}</div>
  ${row('Movement','xmv','',`<option value="">Auto</option><option value="C" ${e.mv==='C'?'selected':''}>Compound</option><option value="I" ${e.mv==='I'?'selected':''}>Isolation</option>`)}
  ${row('Tracks','xt','extype',Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${e.type===k?'selected':''}>${v.n}</option>`).join(''))}
  </div><p class="fnote" id="xnote"></p>
  <div class="row" style="margin-top:16px">${isNew?'':`<button class="lr" data-a="del-ex" data-id="${e.id}">Delete</button>`}<button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="save-ex" data-id="${e.id||''}">Save</button></div>`);
- xStat();
+ plTouched=!isNew&&e.plo!=null;plRow(e);xStat();
 }
 
 // ================= picker =================
@@ -2061,14 +2095,14 @@ function normalizeLog(rows){
   if(!exn||isNaN(t))return null;
   let a=0,b=0;
   if(kind==='wr'||kind==='bw'){a=num(wt);b=num(reps)}else if(kind==='reps')b=num(reps);else if(kind==='time')b=num(secs);else{a=(mval!==''&&mval!==undefined)?num(mval):num(dist);b=num(mins)}
-  return {wid:String(wid),t,tpl:tpl||'',ex:String(exn),brand:mach||'',kind,st:SETMAP[stype]||'',a,b,dur:num(dur),side:(sd==='L'||sd==='R')?sd:''};
+  return {wid:String(wid),t,tpl:tpl||'',ex:String(slName(exn)),brand:mach||'',kind,st:SETMAP[stype]||'',a,b,dur:num(dur),side:(sd==='L'||sd==='R')?sd:''};
  }).filter(Boolean);
 }
 function applyPull(d){
  const st={tpl:0,ex:0,set:0,log:0};
  const T=v=>/^(yes|true|1)$/i.test(String(v));
  (d.exercises||[]).forEach(r=>{
-  const [name,kind,body,mach,brand,fixed]=r;if(!name)return;const n=titleCase(String(name));
+  const [name,kind,body,mach,brand,fixed]=r;if(!name)return;const n=slName(titleCase(String(name)));
   if(!S.exercises.some(x=>x.name.toLowerCase()===n.toLowerCase())){S.exercises.push({id:uid(),name:n,type:TYPES[kind]?kind:guessType(n),muscle:titleCase(String(body||'')),machine:T(mach),brand:brand?String(brand):'',fixed:T(fixed)});st.ex++}
  });
  const groups={};
@@ -2089,7 +2123,7 @@ function applyPull(d){
  const sg={};
  (d.settings||[]).forEach(r=>{const [exn,mach,k,v,o]=r;if(!exn)return;const key=exn+'|'+(mach||'');(sg[key]=sg[key]||{exn,mach,rows:[]}).rows.push({k:cap(String(k??'')),v:cap(String(v??'')),o:num(o)})});
  Object.values(sg).forEach(g=>{
-  const x=S.exercises.find(x=>x.name.toLowerCase()===String(g.exn).toLowerCase());if(!x)return;
+  const x=S.exercises.find(x=>x.name.toLowerCase()===String(slName(g.exn)).toLowerCase());if(!x)return;
   const b=g.mach||brandOf(x);x.settings=x.settings||{};x.settings[b]=g.rows.sort((a,c)=>a.o-c.o).map(r=>({k:r.k,v:r.v}));st.set++;
  });
  S.sync.log=normalizeLog(d.log||[]);S.sync.logAt=Date.now();st.log=S.sync.log.length;
@@ -2317,6 +2351,8 @@ function migrate(){
   S.routines.forEach(r=>r.items.forEach(i=>{const x=S.exercises.find(y=>y.id===i.ex);if(brandable(x)&&i.brand&&i.brand!=='Any'){const bx=brandedEx(x,i.brand);if(bx)i.ex=bx.id}}));
   S.mig6=1;
  }
+ fixSingleLegNames();
+ if(!S.migSq){S.exercises.forEach(x=>{if(isMachine(x)&&/squat press/i.test(x.name||'')&&x.pm==null&&x.plo==null)x.pm=true});S.migSq=1}
  if(S.active){S.active.name=titleCase(S.active.name||'Workout');S.active.entries.forEach(fix)}
  S.routines.forEach(r=>{r.name=titleCase(r.name)});
  save();
@@ -2327,7 +2363,7 @@ document.addEventListener('click',e=>{
  const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;renderAll();window.scrollTo(0,0);return}
  const el=e.target.closest('[data-a]');if(!el)return;
  const a=el.dataset.a,d=el.dataset,w=S.active;
- if(a==='bg'){if(e.target===el)closeModal();return}
+ if(a==='bg'){if(e.target===el){const sv=$('#modal [data-a="seg-save"]');if(sv&&$('#sgn').value!=='')sv.click();else closeModal()}return}
  if(a==='close'){closeModal();return}
  switch(a){
   case 'start-empty':startWorkout('',[]);break;
@@ -2357,6 +2393,7 @@ document.addEventListener('click',e=>{
    ${en.ss?`<button class="mi" data-a="ss-off" data-ei="${ei}">Remove From Superset</button>`:''}
    ${ei>0?`<button class="mi" data-a="mv-up" data-ei="${ei}">Move Up</button>`:''}
    ${ei<w.entries.length-1?`<button class="mi" data-a="mv-dn" data-ei="${ei}">Move Down</button>`:''}
+   ${ploOk(ex(en.ex))?`<button class="mi" data-a="plo" data-ei="${ei}" aria-pressed="${isPlateLoaded(ex(en.ex),entryBrand(en))}">Plate Loaded${isPlateLoaded(ex(en.ex),entryBrand(en))?' ✓':''}</button>`:''}
    <button class="mi bad" data-a="rm-ex" data-ei="${ei}">Remove Exercise</button>`);break}
   case 'ss-prev':{const en=w.entries[+d.ei],pv=w.entries[+d.ei-1];const g=pv.ss||uid();pv.ss=g;en.ss=g;save();closeModal();renderSheet();break}
   case 'ss-off':{const g=w.entries[+d.ei].ss;w.entries[+d.ei].ss='';if(w.entries.filter(x=>x.ss===g).length<2)w.entries.forEach(x=>{if(x.ss===g)x.ss=''});save();closeModal();renderSheet();break}
@@ -2373,6 +2410,7 @@ document.addEventListener('click',e=>{
    else{const pv=(lastPerformance(en.ex,entryBrand(en))||[])[en.sets.length];if(pv){ns.a=pv.a??'';ns.b=pv.b??'';if(isAsst(ex(en.ex))&&pv.as!==undefined){ns.as=pv.as;asApply(ns)}}}
    en.sets.push(ns);save();renderSheet();break}
   case 'sgl-menu':{const en=w.entries[+d.ei],x=ex(en.ex),leg=isLeg(x);modal(`<h3>${leg?'Legs':'Arms'}</h3><button class="mi" data-a="sgl" data-ei="${d.ei}" data-want="both">${leg?'Both Legs':'Both Arms'}${x.single?'':' ✓'}</button><button class="mi" data-a="sgl" data-ei="${d.ei}" data-want="one">${leg?'Single Leg':'Single Arm'}${x.single?' ✓':''}</button>`);break}
+  case 'plo':{const en=w.entries[+d.ei],x=S.exercises.find(x=>x.id===en.ex);if(!x)break;const v=!isPlateLoaded(x,entryBrand(en));setPlo(x,v,entryBrand(en));if(v)plApply(en);trayAt=rirAt=null;save();closeModal();renderSheet();toast(v?'Plates are on for this machine':'Plates are off for this machine');break}
   case 'pm-menu':{const en=w.entries[+d.ei],x=ex(en.ex);modal(`<h3>Load By</h3><button class="mi" data-a="pmode" data-ei="${d.ei}" data-v="0">Weight${x.pm?'':' ✓'}</button><button class="mi" data-a="pmode" data-ei="${d.ei}" data-v="1">Plates${x.pm?' ✓':''}</button>`);break}
   case 'sgl':{closeModal();const en=w.entries[+d.ei],x=ex(en.ex);if((d.want==='one')===!!x.single)break;const v=variantFor(x);if(!v){toast('Original exercise not found');break}
    v.pm=x.pm;en.ex=v.id;en.sets.forEach((s,i)=>{if(v.single)s.side=s.side||(i%2?'R':'L');else delete s.side});plApply(en);trayAt=rirAt=null;save();renderSheet();break}
@@ -2405,7 +2443,7 @@ document.addEventListener('click',e=>{
   case 'handle-cancel':closeModal();renderSheet();break;
   case 'seg-add':{const st=w.entries[+d.ei].sets[+d.si];if(!(+st.b>0)){toast('Enter Reps First');break}segModal(+d.ei,+d.si,'');break}
   case 'seg-edit':segModal(+d.ei,+d.si,d.k);break;
-  case 'seg-save':{const st=w.entries[+d.ei].sets[+d.si],n=Math.round(+$('#sgn').value);if(n>0){st.x=st.x||[];if(d.k===''){st.x.push(n);st.b=String((+st.b||0)+n)}else{const k=+d.k;st.b=String((+st.b||0)-st.x[k]+n);st.x[k]=n}}save();closeModal();renderSheet();break}
+  case 'seg-save':{const st=w.entries[+d.ei].sets[+d.si],n=Math.round(+$('#sgn').value);if($('#sgn').value===''||n<0){toast('Enter the extra reps');break}const bs=repBase(st);st.x=(st.x||[]).slice();if(d.k===''){if(n)st.x.push(n)}else if(n)st.x[+d.k]=n;else st.x.splice(+d.k,1);if(!st.x.length)delete st.x;setBase(st,bs);save();closeModal();renderSheet();break}
   case 'seg-rm':{const st=w.entries[+d.ei].sets[+d.si],k=+d.k;if(st.x&&st.x[k]!=null){const n=st.x[k],b=repBase(st);st.x.splice(k,1);if(!st.x.length)delete st.x;setBase(st,b);toast(`Removed ${n} Extra Rep${n===1?'':'s'}`)}save();closeModal();renderSheet();break}
   case 'settype':modal(`<h3>Set Type</h3>${[['','Normal'],['W','Warm Up'],['T','Feeler'],['D','Drop Set'],['F','Failure']].map(([v,l])=>`<button class="mi" data-a="stype" data-ei="${d.ei}" data-si="${d.si}" data-v="${v}">${l}</button>`).join('')}${sideBtns(+d.ei,+d.si)}<button class="mi bad" data-a="sdel" data-ei="${d.ei}" data-si="${d.si}">Delete Set</button>`);break;
   case 'stype':w.entries[+d.ei].sets[+d.si].t=d.v;save();closeModal();renderSheet();break;
@@ -2476,12 +2514,13 @@ document.addEventListener('click',e=>{
   case 'lb-hs':setBrand(d.v);break;
   case 'save-ex':{const n=titleCase($('#xn').value.trim());if(!n){toast('Name required');break}
    {const q=$('#xb'),m=$('#xmach');if(q&&m&&m.checked&&!q.value){toast('Choose The Machine Brand');q.scrollIntoView({block:'center'});break}}
-   {const m=!d.id&&xMatch();if(m&&m.b){const x=brandedEx(m.x,m.b);save();closeModal();if(pick.on){if(!pick.sel.includes(x.id))pick.sel.push(x.id);pkHead();pkList()}else renderAll();toast(m.have?'Already in your library':m.b+' version added');break}}
+   {const m=!d.id&&xMatch();if(m&&m.b){const x=brandedEx(m.x,m.b);if(plTouched&&ploOk(x)&&isPlateLoaded(x,m.b)!==$('#xpl').checked)setPlo(x,$('#xpl').checked,m.b);save();closeModal();if(pick.on){if(!pick.sel.includes(x.id))pick.sel.push(x.id);pkHead();pkList()}else renderAll();toast(m.have?'Already in your library':m.b+' version added');break}}
    const mach=$('#xmach'),cg=$('#xcg');const o={name:n,type:$('#xt').value,muscle:titleCase(($('#xm').value==='__other'?$('#xmo').value:$('#xm').value).trim()),mv:$('#xmv').value};
    if(cg){o.cat=(cg.value==='Machine'||cg.value==='Assisted Machine')?'':cg.value;if(cg.value==='Assisted Machine'){o.asst=true;o.type='wr'}else o.asst=cg.value===''?null:false}
    if(mach){o.machine=mach.checked||(!!cg&&(cg.value==='Machine'||cg.value==='Smith Machine'||cg.value==='Assisted Machine'));o.brand=$('#xb').value==='Arsenal'?$('#xl').value:$('#xb').value}
    {const cur=d.id&&S.exercises.find(x=>x.id===d.id);if(!(cur&&cur.fixed)){const cb=$('#xcb');if(catOf({name:n,type:o.type,cat:o.cat,machine:o.machine})==='Cable')o.brand=cb&&cb.value!=='Any'?cb.value:'';else if(!o.machine)o.brand=''}}
    let id=d.id;if(id)Object.assign(S.exercises.find(x=>x.id===id),o);else{id=uid();S.exercises.push({id,...o})}
+   {const x=S.exercises.find(x=>x.id===id),c=$('#xpl'),b=brandOf(x);if(c&&ploOk(x)){if(plTouched&&isPlateLoaded(x,b)!==c.checked)setPlo(x,c.checked,b);else if(!d.id&&c.checked)x.pm=true}fixSingleLegNames()}
    save();closeModal();
    if(pick.on){if(!pick.sel.includes(id))pick.sel.push(id);pkHead();pkList()}else renderAll();break}
   case 'del-ex':S.exercises=S.exercises.filter(x=>x.id!==d.id);save();closeModal();renderAll();break;
@@ -2511,6 +2550,7 @@ document.addEventListener('focusin',e=>{const t=e.target;if(!clearOnTap(t)||t.va
 document.addEventListener('focusout',e=>{const t=e.target;if(!clearOnTap(t)||t.dataset.keep===undefined)return;const k=t.dataset.keep;delete t.dataset.keep;if(t.value==='')t.value=k;const en=S.active&&S.active.entries[+t.dataset.ei],st=en&&en.sets[+t.dataset.si];if(st&&t.dataset.k==='b'){if(String(repBase(st))!==t.value){setBase(st,t.value);segsRefresh(st,+t.dataset.ei,+t.dataset.si);save()}}else if(st&&String(st[t.dataset.k])!==t.value){st[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(st);if(t.dataset.k==='ld')ldApply(en,st);save()}});
 document.addEventListener('input',e=>{
  const t=e.target,f=t.dataset.f;if(!f)return;
+ if(f==='segn'){const st=S.active.entries[+t.dataset.ei].sets[+t.dataset.si],o=$('#sgt');if(o)o.textContent=segPrev(st,t.dataset.k,t.value);return}
  if(f==='set'){const s=S.active.entries[+t.dataset.ei].sets[+t.dataset.si];if(t.dataset.k==='b'){setBase(s,t.value);segsRefresh(s,+t.dataset.ei,+t.dataset.si)}else s[t.dataset.k]=t.value;if(t.dataset.k==='as')asApply(s);if(t.dataset.k==='ld')ldApply(S.active.entries[+t.dataset.ei],s);if(t.dataset.k==='a'&&s.pl){delete s.pl;delete s.plh}save()}
  else if(f==='wname'){S.active.name=t.value;save()}
  else if(f==='exlabel'){lbFill()}
@@ -2530,6 +2570,7 @@ document.addEventListener('change',e=>{
  if(f==='trex'){trEx=t.value;renderMain()}
  else if(f==='wtype'){const w=S.active;if(t.value==='__custom'){modal(`<h3>Custom Type</h3><input id="wt-in" placeholder="Type Name" maxlength="30" autocapitalize="words"><div class="row" style="margin-top:14px"><button class="grow" data-a="close">Cancel</button><button class="pri grow" data-a="wt-custom-yes">Add Type</button></div>`);renderSheet();return}w.wt=t.value;if(!(WF[w.wt]||[]).includes(w.wf))delete w.wf;save();renderSheet()}
  else if(f==='wfocus'){S.active.wf=t.value;if(!t.value)delete S.active.wf;save();renderSheet()}
+ else if(f==='explate'){plTouched=true}
  else if(f==='excat'){exSetCat(t.value);$('#xhs').style.display='none';xStat()}
  else if(f==='trbase'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex),v=+t.value;if(x){if(smithW(x)){const b=smithBrand(en,x);en.bar=v;x.bars=x.bars||{};x.bars[b]=v}else if(barLike(x)){en.bar=v;x.bar=v}else{en.start=v;x.start=v}if(startOk(x)){const rw=getSettings(x,entryBrand(en)).find(r=>r.k==='Start Weight');if(rw&&(!isSmith(x)||num(rw.v)>0))rw.v=String(v)}}plApply(en);save();renderSheet()}
  else if(f==='cmetric'){const en=S.active.entries[+t.dataset.ei],x=S.exercises.find(x=>x.id===en.ex);en.metric=t.value;if(x)x.metric=t.value;save();renderSheet()}
@@ -3276,7 +3317,7 @@ document.addEventListener('click',e=>{
  if(['techs','equip','brands','focus'].includes(k)){const a=genF[k],i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);el.classList.toggle('on',i<0);genSave();genRefresh()}
 });
 document.addEventListener('keydown',e=>{
- if(e.key!=='Enter')return;const el=e.target.closest&&e.target.closest('[data-gx]');
+ if(e.key!=='Enter')return;if(e.target.id==='sgn'){e.preventDefault();$('#modal [data-a="seg-save"]').click();return}const el=e.target.closest&&e.target.closest('[data-gx]');
  if(el&&genF){e.preventDefault();genAddItem(el.dataset.gx)}
 });
 function genField(e){
